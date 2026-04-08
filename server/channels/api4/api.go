@@ -56,6 +56,9 @@ type Routes struct {
 	ChannelView              *mux.Router // 'api/v4/channels/{channel_id:[A-Za-z0-9]+}/views/{view_id:[A-Za-z0-9]+}'
 	ChannelViewPosts         *mux.Router // 'api/v4/channels/{channel_id:[A-Za-z0-9]+}/views/{view_id:[A-Za-z0-9]+}/posts'
 
+	Wikis *mux.Router // 'api/v4/wikis'
+	Wiki  *mux.Router // 'api/v4/wikis/{wiki_id:[A-Za-z0-9]+}'
+
 	Posts           *mux.Router // 'api/v4/posts'
 	Post            *mux.Router // 'api/v4/posts/{post_id:[A-Za-z0-9]+}'
 	PostsForChannel *mux.Router // 'api/v4/channels/{channel_id:[A-Za-z0-9]+}/posts'
@@ -331,6 +334,9 @@ func Init(srv *app.Server) (*API, error) {
 	api.BaseRoutes.Agents = api.BaseRoutes.APIRoot.PathPrefix("/agents").Subrouter()
 	api.BaseRoutes.LLMServices = api.BaseRoutes.APIRoot.PathPrefix("/llmservices").Subrouter()
 
+	api.BaseRoutes.Wikis = api.BaseRoutes.APIRoot.PathPrefix("/wikis").Subrouter()
+	api.BaseRoutes.Wiki = api.BaseRoutes.Wikis.PathPrefix("/{wiki_id:[A-Za-z0-9]+}").Subrouter()
+
 	api.BaseRoutes.Properties = api.BaseRoutes.APIRoot.PathPrefix("/properties").Subrouter()
 	api.BaseRoutes.PropertyFields = api.BaseRoutes.Properties.PathPrefix("/groups/{group_name:[a-z][a-z0-9_]*}/{object_type:[a-z]+}/fields").Subrouter()
 	api.BaseRoutes.PropertyField = api.BaseRoutes.PropertyFields.PathPrefix("/{field_id:[A-Za-z0-9]+}").Subrouter()
@@ -380,8 +386,10 @@ func Init(srv *app.Server) (*API, error) {
 	api.InitUsage()
 	api.InitHostedCustomer()
 	api.InitDrafts()
+	api.InitPageDrafts()
 	api.InitIPFiltering()
 	api.InitChannelBookmarks()
+	api.InitWiki()
 	api.InitView()
 	api.InitReports()
 	api.InitLimits()

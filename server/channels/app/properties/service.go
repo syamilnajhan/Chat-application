@@ -58,6 +58,10 @@ func (ps *PropertyService) SetPropertyAccessService(pas *PropertyAccessService) 
 	ps.propertyAccess = pas
 }
 
+func (ps *PropertyService) PropertyAccessService() *PropertyAccessService {
+	return ps.propertyAccess
+}
+
 // requiresAccessControl checks if a group ID requires access control enforcement.
 // Currently, only the CPA group requires access control, but this may change in the future.
 func (ps *PropertyService) requiresAccessControl(groupID string) (bool, error) {
