@@ -877,7 +877,7 @@ func New(ps *platform.PlatformService, driver, dataSource string) *MetricsInterf
 			Name:      "multi_hook_time",
 			Help:      "Time to execute multiple plugin hook handler in seconds.",
 		}),
-		[]string{"plugin_id"},
+		[]string{"plugin_id", "hook_name"},
 	)
 	m.Registry.MustRegister(m.PluginMultiHookTimeHistogram)
 
@@ -1988,8 +1988,8 @@ func (mi *MetricsInterfaceImpl) ObservePluginHookDuration(pluginID, hookName str
 	mi.PluginHookTimeHistogram.With(prometheus.Labels{"plugin_id": pluginID, "hook_name": hookName, "success": strconv.FormatBool(success)}).Observe(elapsed)
 }
 
-func (mi *MetricsInterfaceImpl) ObservePluginMultiHookIterationDuration(pluginID string, elapsed float64) {
-	mi.PluginMultiHookTimeHistogram.With(prometheus.Labels{"plugin_id": pluginID}).Observe(elapsed)
+func (mi *MetricsInterfaceImpl) ObservePluginMultiHookIterationDuration(pluginID, hookName string, elapsed float64) {
+	mi.PluginMultiHookTimeHistogram.With(prometheus.Labels{"plugin_id": pluginID, "hook_name": hookName}).Observe(elapsed)
 }
 
 func (mi *MetricsInterfaceImpl) ObservePluginMultiHookDuration(elapsed float64) {

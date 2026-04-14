@@ -595,12 +595,63 @@ func (env *Environment) HooksForPlugin(id string) (Hooks, error) {
 	return nil, fmt.Errorf("plugin not found: %v", id)
 }
 
+// hookNames maps hook ID constants to their string names for use in metrics labels.
+var hookNames = map[int]string{
+	OnActivateID:                          "OnActivate",
+	OnDeactivateID:                        "OnDeactivate",
+	ServeHTTPID:                           "ServeHTTP",
+	OnConfigurationChangeID:               "OnConfigurationChange",
+	ExecuteCommandID:                      "ExecuteCommand",
+	MessageWillBePostedID:                 "MessageWillBePosted",
+	MessageWillBeUpdatedID:                "MessageWillBeUpdated",
+	MessageHasBeenPostedID:                "MessageHasBeenPosted",
+	MessageHasBeenUpdatedID:               "MessageHasBeenUpdated",
+	UserHasJoinedChannelID:                "UserHasJoinedChannel",
+	UserHasLeftChannelID:                  "UserHasLeftChannel",
+	UserHasJoinedTeamID:                   "UserHasJoinedTeam",
+	UserHasLeftTeamID:                     "UserHasLeftTeam",
+	ChannelHasBeenCreatedID:               "ChannelHasBeenCreated",
+	FileWillBeUploadedID:                  "FileWillBeUploaded",
+	UserWillLogInID:                       "UserWillLogIn",
+	UserHasLoggedInID:                     "UserHasLoggedIn",
+	UserHasBeenCreatedID:                  "UserHasBeenCreated",
+	ReactionHasBeenAddedID:                "ReactionHasBeenAdded",
+	ReactionHasBeenRemovedID:              "ReactionHasBeenRemoved",
+	OnPluginClusterEventID:                "OnPluginClusterEvent",
+	OnWebSocketConnectID:                  "OnWebSocketConnect",
+	OnWebSocketDisconnectID:               "OnWebSocketDisconnect",
+	WebSocketMessageHasBeenPostedID:       "WebSocketMessageHasBeenPosted",
+	RunDataRetentionID:                    "RunDataRetention",
+	OnInstallID:                           "OnInstall",
+	OnSendDailyTelemetryID:                "OnSendDailyTelemetry",
+	OnCloudLimitsUpdatedID:                "OnCloudLimitsUpdated",
+	ConfigurationWillBeSavedID:            "ConfigurationWillBeSaved",
+	NotificationWillBePushedID:            "NotificationWillBePushed",
+	UserHasBeenDeactivatedID:              "UserHasBeenDeactivated",
+	MessageHasBeenDeletedID:               "MessageHasBeenDeleted",
+	MessagesWillBeConsumedID:              "MessagesWillBeConsumed",
+	ServeMetricsID:                        "ServeMetrics",
+	OnSharedChannelsSyncMsgID:             "OnSharedChannelsSyncMsg",
+	OnSharedChannelsPingID:                "OnSharedChannelsPing",
+	PreferencesHaveChangedID:              "PreferencesHaveChanged",
+	OnSharedChannelsAttachmentSyncMsgID:   "OnSharedChannelsAttachmentSyncMsg",
+	OnSharedChannelsProfileImageSyncMsgID: "OnSharedChannelsProfileImageSyncMsg",
+	GenerateSupportDataID:                 "GenerateSupportData",
+	OnSAMLLoginID:                         "OnSAMLLogin",
+	EmailNotificationWillBeSentID:         "EmailNotificationWillBeSent",
+	FileWillBeDownloadedID:                "FileWillBeDownloaded",
+	ChannelMemberWillBeAddedID:            "ChannelMemberWillBeAdded",
+	TeamMemberWillBeAddedID:               "TeamMemberWillBeAdded",
+	ChannelWillBeArchivedID:               "ChannelWillBeArchived",
+}
+
 // RunMultiPluginHook invokes hookRunnerFunc for each active plugin that implements the given hookId.
 //
 // If hookRunnerFunc returns false, iteration will not continue. The iteration order among active
 // plugins is not specified.
 func (env *Environment) RunMultiPluginHook(hookRunnerFunc func(hooks Hooks, manifest *model.Manifest) bool, hookId int) {
 	startTime := time.Now()
+	hookName := hookNames[hookId]
 
 	env.registeredPlugins.Range(func(key, value any) bool {
 		rp := value.(registeredPlugin)
@@ -614,7 +665,7 @@ func (env *Environment) RunMultiPluginHook(hookRunnerFunc func(hooks Hooks, mani
 
 		if env.metrics != nil {
 			elapsedTime := float64(time.Since(hookStartTime)) / float64(time.Second)
-			env.metrics.ObservePluginMultiHookIterationDuration(rp.BundleInfo.Manifest.Id, elapsedTime)
+			env.metrics.ObservePluginMultiHookIterationDuration(rp.BundleInfo.Manifest.Id, hookName, elapsedTime)
 		}
 
 		return result

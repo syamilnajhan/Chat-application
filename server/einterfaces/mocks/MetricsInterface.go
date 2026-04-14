@@ -523,9 +523,9 @@ func (_m *MetricsInterface) ObservePluginMultiHookDuration(elapsed float64) {
 	_m.Called(elapsed)
 }
 
-// ObservePluginMultiHookIterationDuration provides a mock function with given fields: pluginID, elapsed
-func (_m *MetricsInterface) ObservePluginMultiHookIterationDuration(pluginID string, elapsed float64) {
-	_m.Called(pluginID, elapsed)
+// ObservePluginMultiHookIterationDuration provides a mock function with given fields: pluginID, hookName, elapsed
+func (_m *MetricsInterface) ObservePluginMultiHookIterationDuration(pluginID, hookName string, elapsed float64) {
+	_m.Called(pluginID, hookName, elapsed)
 }
 
 // ObservePluginWebappPerf provides a mock function with given fields: platform, agent, pluginID, pluginMetricLabel, elapsed
