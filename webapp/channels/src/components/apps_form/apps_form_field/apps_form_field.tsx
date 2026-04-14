@@ -14,6 +14,7 @@ import type {ActionResult} from 'mattermost-redux/types/actions';
 import type AutocompleteSelector from 'components/autocomplete_selector';
 import Markdown from 'components/markdown';
 import ModalSuggestionList from 'components/suggestion/modal_suggestion_list';
+import LoadingSpinner from 'components/widgets/loading/loading_spinner';
 import BoolSetting from 'components/widgets/settings/bool_setting';
 import RadioSetting from 'components/widgets/settings/radio_setting';
 import TextSetting from 'components/widgets/settings/text_setting';
@@ -23,6 +24,8 @@ import AppsFormSelectField from './apps_form_select_field';
 
 import AppsFormDateField from '../apps_form_date_field';
 import AppsFormDateTimeField from '../apps_form_datetime_field';
+
+const AppsFormFileUpload = React.lazy(() => import('components/apps_form/apps_form_file_upload'));
 
 const TEXT_DEFAULT_MAX_LENGTH = 150;
 const TEXTAREA_DEFAULT_MAX_LENGTH = 3000;
@@ -48,6 +51,10 @@ export interface Props {
 export default class AppsFormField extends React.PureComponent<Props> {
     static defaultProps = {
         listComponent: ModalSuggestionList,
+    };
+
+    handleFileSelected = (fileIds: string[]) => {
+        this.props.onChange(this.props.name, fileIds.join(','));
     };
 
     handleSelected = (selected: AppSelectOption | AppSelectOption[]) => {
@@ -114,6 +121,24 @@ export default class AppsFormField extends React.PureComponent<Props> {
         }
 
         switch (field.type) {
+        case AppFieldTypes.FILE: {
+            return (
+                <React.Suspense fallback={<LoadingSpinner/>}>
+                    <AppsFormFileUpload
+                        id={name}
+                        label={displayNameContent}
+                        helpText={helpText ? <Markdown message={helpText}/> : undefined}
+                        placeholder={placeholder}
+                        onFileSelected={this.handleFileSelected}
+                        onPendingChange={this.props.setIsInteracting}
+                        disabled={field.readonly}
+                        error={typeof errorText === 'string' ? errorText : undefined}
+                        value={value ? (value as string).split(',').filter(Boolean) : []}
+                        allowMultiple={field.allow_multiple}
+                    />
+                </React.Suspense>
+            );
+        }
         case AppFieldTypes.TEXT: {
             const subtype = field.subtype || 'text';
 
