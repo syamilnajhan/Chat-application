@@ -49,7 +49,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "${datasource}" },
-          "expr": "histogram_quantile(0.99, sum by (plugin_id, le) (rate(mattermost_plugin_multi_hook_time_seconds{namespace=~\"$namespace\", hook_name=~\"$hook_name\", plugin_id=~\"$plugin_id\"}[$interval])))",
+          "expr": "histogram_quantile(0.99, sum by (plugin_id, le) (rate(mattermost_plugin_multi_hook_time{namespace=~\"$namespace\", hook_name=~\"$hook_name\", plugin_id=~\"$plugin_id\"}[$interval])))",
           "legendFormat": "{{plugin_id}}",
           "refId": "A"
         }
@@ -80,7 +80,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "${datasource}" },
-          "expr": "histogram_quantile(0.50, sum by (plugin_id, le) (rate(mattermost_plugin_multi_hook_time_seconds{namespace=~\"$namespace\", hook_name=~\"$hook_name\", plugin_id=~\"$plugin_id\"}[$interval])))",
+          "expr": "histogram_quantile(0.50, sum by (plugin_id, le) (rate(mattermost_plugin_multi_hook_time{namespace=~\"$namespace\", hook_name=~\"$hook_name\", plugin_id=~\"$plugin_id\"}[$interval])))",
           "legendFormat": "{{plugin_id}}",
           "refId": "A"
         }
@@ -111,7 +111,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "${datasource}" },
-          "expr": "sum by (plugin_id) (rate(mattermost_plugin_multi_hook_time_seconds_count{namespace=~\"$namespace\", hook_name=~\"$hook_name\", plugin_id=~\"$plugin_id\"}[$interval]))",
+          "expr": "sum by (plugin_id) (rate(mattermost_plugin_multi_hook_time_count{namespace=~\"$namespace\", hook_name=~\"$hook_name\", plugin_id=~\"$plugin_id\"}[$interval]))",
           "legendFormat": "{{plugin_id}}",
           "refId": "A"
         }
@@ -142,13 +142,13 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "${datasource}" },
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(mattermost_plugin_multi_hook_server_time_seconds{namespace=~\"$namespace\"}[$interval])))",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(mattermost_plugin_multi_hook_server_time{namespace=~\"$namespace\"}[$interval])))",
           "legendFormat": "p99 total",
           "refId": "A"
         },
         {
           "datasource": { "type": "prometheus", "uid": "${datasource}" },
-          "expr": "histogram_quantile(0.50, sum by (le) (rate(mattermost_plugin_multi_hook_server_time_seconds{namespace=~\"$namespace\"}[$interval])))",
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(mattermost_plugin_multi_hook_server_time{namespace=~\"$namespace\"}[$interval])))",
           "legendFormat": "p50 total",
           "refId": "B"
         }
@@ -199,7 +199,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "${datasource}" },
-          "expr": "topk(20, histogram_quantile(0.99, sum by (plugin_id, le) (rate(mattermost_plugin_multi_hook_time_seconds{namespace=~\"$namespace\", hook_name=~\"$hook_name\", plugin_id=~\"$plugin_id\"}[$interval]))))",
+          "expr": "topk(20, histogram_quantile(0.99, sum by (plugin_id, le) (rate(mattermost_plugin_multi_hook_time{namespace=~\"$namespace\", hook_name=~\"$hook_name\", plugin_id=~\"$plugin_id\"}[$interval]))))",
           "format": "table",
           "instant": true,
           "legendFormat": "P99",
@@ -207,7 +207,7 @@
         },
         {
           "datasource": { "type": "prometheus", "uid": "${datasource}" },
-          "expr": "topk(20, histogram_quantile(0.50, sum by (plugin_id, le) (rate(mattermost_plugin_multi_hook_time_seconds{namespace=~\"$namespace\", hook_name=~\"$hook_name\", plugin_id=~\"$plugin_id\"}[$interval]))))",
+          "expr": "topk(20, histogram_quantile(0.50, sum by (plugin_id, le) (rate(mattermost_plugin_multi_hook_time{namespace=~\"$namespace\", hook_name=~\"$hook_name\", plugin_id=~\"$plugin_id\"}[$interval]))))",
           "format": "table",
           "instant": true,
           "legendFormat": "P50",
@@ -215,7 +215,7 @@
         },
         {
           "datasource": { "type": "prometheus", "uid": "${datasource}" },
-          "expr": "topk(20, sum by (plugin_id) (rate(mattermost_plugin_multi_hook_time_seconds_sum{namespace=~\"$namespace\", hook_name=~\"$hook_name\", plugin_id=~\"$plugin_id\"}[$interval])) / sum by (plugin_id) (rate(mattermost_plugin_multi_hook_time_seconds_count{namespace=~\"$namespace\", hook_name=~\"$hook_name\", plugin_id=~\"$plugin_id\"}[$interval])))",
+          "expr": "topk(20, sum by (plugin_id) (rate(mattermost_plugin_multi_hook_time_sum{namespace=~\"$namespace\", hook_name=~\"$hook_name\", plugin_id=~\"$plugin_id\"}[$interval])) / sum by (plugin_id) (rate(mattermost_plugin_multi_hook_time_count{namespace=~\"$namespace\", hook_name=~\"$hook_name\", plugin_id=~\"$plugin_id\"}[$interval])))",
           "format": "table",
           "instant": true,
           "legendFormat": "Avg",
@@ -259,7 +259,7 @@
       },
       {
         "datasource": { "type": "prometheus", "uid": "${datasource}" },
-        "definition": "label_values(mattermost_plugin_multi_hook_time_seconds, namespace)",
+        "definition": "label_values(mattermost_plugin_multi_hook_time, namespace)",
         "hide": 0,
         "includeAll": true,
         "label": "Namespace",
@@ -267,7 +267,7 @@
         "name": "namespace",
         "options": [],
         "query": {
-          "query": "label_values(mattermost_plugin_multi_hook_time_seconds, namespace)",
+          "query": "label_values(mattermost_plugin_multi_hook_time, namespace)",
           "refId": "StandardVariableQuery"
         },
         "refresh": 2,
@@ -277,15 +277,16 @@
       {
         "current": { "selected": true, "text": "OnConfigurationChange", "value": "OnConfigurationChange" },
         "datasource": { "type": "prometheus", "uid": "${datasource}" },
-        "definition": "label_values(mattermost_plugin_multi_hook_time_seconds{namespace=~\"$namespace\"}, hook_name)",
+        "definition": "label_values(mattermost_plugin_multi_hook_time{namespace=~\"$namespace\"}, hook_name)",
         "hide": 0,
         "includeAll": true,
+        "allValue": ".*",
         "label": "Hook",
         "multi": true,
         "name": "hook_name",
         "options": [],
         "query": {
-          "query": "label_values(mattermost_plugin_multi_hook_time_seconds{namespace=~\"$namespace\"}, hook_name)",
+          "query": "label_values(mattermost_plugin_multi_hook_time{namespace=~\"$namespace\"}, hook_name)",
           "refId": "StandardVariableQuery"
         },
         "refresh": 2,
@@ -294,7 +295,7 @@
       },
       {
         "datasource": { "type": "prometheus", "uid": "${datasource}" },
-        "definition": "label_values(mattermost_plugin_multi_hook_time_seconds{namespace=~\"$namespace\", hook_name=~\"$hook_name\"}, plugin_id)",
+        "definition": "label_values(mattermost_plugin_multi_hook_time{namespace=~\"$namespace\", hook_name=~\"$hook_name\"}, plugin_id)",
         "hide": 0,
         "includeAll": true,
         "allValue": ".*",
@@ -303,7 +304,7 @@
         "name": "plugin_id",
         "options": [],
         "query": {
-          "query": "label_values(mattermost_plugin_multi_hook_time_seconds{namespace=~\"$namespace\", hook_name=~\"$hook_name\"}, plugin_id)",
+          "query": "label_values(mattermost_plugin_multi_hook_time{namespace=~\"$namespace\", hook_name=~\"$hook_name\"}, plugin_id)",
           "refId": "StandardVariableQuery"
         },
         "refresh": 2,
