@@ -100,8 +100,8 @@ describe('hooks/useChannelSystemPolicies', () => {
         dispatchMock.mockClear();
     });
 
-    test('should return empty state when channel is null', () => {
-        const {result} = renderHookWithContext(() => useChannelSystemPolicies(null));
+    test('should return empty state when channel is null', async () => {
+        const {result} = await renderHookWithContext(() => useChannelSystemPolicies(null));
 
         expect(result.current.loading).toBe(false);
         expect(result.current.policies).toEqual([]);
@@ -109,8 +109,8 @@ describe('hooks/useChannelSystemPolicies', () => {
         expect(dispatchMock).not.toHaveBeenCalled();
     });
 
-    test('should return empty state when channel has no policy enforcement', () => {
-        const {result} = renderHookWithContext(() => useChannelSystemPolicies(mockChannelWithoutPolicyEnforcement));
+    test('should return empty state when channel has no policy enforcement', async () => {
+        const {result} = await renderHookWithContext(() => useChannelSystemPolicies(mockChannelWithoutPolicyEnforcement));
 
         expect(result.current.loading).toBe(false);
         expect(result.current.policies).toEqual([]);
@@ -123,16 +123,12 @@ describe('hooks/useChannelSystemPolicies', () => {
             error: {message: 'Policy not found'},
         });
 
-        const {result} = renderHookWithContext(() => useChannelSystemPolicies(mockChannelWithPolicyEnforcement));
+        const {result} = await renderHookWithContext(() => useChannelSystemPolicies(mockChannelWithPolicyEnforcement));
 
-        expect(result.current.loading).toBe(true);
-
-        await waitFor(() => {
-            expect(result.current.loading).toBe(false);
-            expect(result.current.policies).toEqual([]);
-            expect(result.current.error).toBe(null);
-            expect(dispatchMock).toHaveBeenCalledTimes(1);
-        });
+        expect(result.current.loading).toBe(false);
+        expect(result.current.policies).toEqual([]);
+        expect(result.current.error).toBe(null);
+        expect(dispatchMock).toHaveBeenCalledTimes(1);
     });
 
     test('should fetch and return parent policies from channel policy imports', async () => {
@@ -147,7 +143,7 @@ describe('hooks/useChannelSystemPolicies', () => {
                 data: mockParentPolicy2,
             });
 
-        const {result} = renderHookWithContext(() => useChannelSystemPolicies(mockChannelWithPolicyEnforcement));
+        const {result} = await renderHookWithContext(() => useChannelSystemPolicies(mockChannelWithPolicyEnforcement), {flushEffects: false});
 
         expect(result.current.loading).toBe(true);
 
@@ -164,30 +160,22 @@ describe('hooks/useChannelSystemPolicies', () => {
             data: mockChannelPolicyParentType,
         });
 
-        const {result} = renderHookWithContext(() => useChannelSystemPolicies(mockChannelWithPolicyEnforcement));
+        const {result} = await renderHookWithContext(() => useChannelSystemPolicies(mockChannelWithPolicyEnforcement));
 
-        expect(result.current.loading).toBe(true);
-
-        await waitFor(() => {
-            expect(result.current.loading).toBe(false);
-            expect(result.current.policies).toEqual([mockChannelPolicyParentType]);
-            expect(result.current.error).toBe(null);
-            expect(dispatchMock).toHaveBeenCalledTimes(1);
-        });
+        expect(result.current.loading).toBe(false);
+        expect(result.current.policies).toEqual([mockChannelPolicyParentType]);
+        expect(result.current.error).toBe(null);
+        expect(dispatchMock).toHaveBeenCalledTimes(1);
     });
 
     test('should handle network/API errors', async () => {
         dispatchMock.mockRejectedValue(new Error('Network error'));
 
-        const {result} = renderHookWithContext(() => useChannelSystemPolicies(mockChannelWithPolicyEnforcement));
+        const {result} = await renderHookWithContext(() => useChannelSystemPolicies(mockChannelWithPolicyEnforcement));
 
-        expect(result.current.loading).toBe(true);
-
-        await waitFor(() => {
-            expect(result.current.loading).toBe(false);
-            expect(result.current.policies).toEqual([]);
-            expect(result.current.error).toBe('Failed to fetch policies');
-        });
+        expect(result.current.loading).toBe(false);
+        expect(result.current.policies).toEqual([]);
+        expect(result.current.error).toBe('Failed to fetch policies');
     });
 
     test('should handle partial parent policy fetch failures', async () => {
@@ -202,7 +190,7 @@ describe('hooks/useChannelSystemPolicies', () => {
                 error: {message: 'Parent policy not found'},
             });
 
-        const {result} = renderHookWithContext(() => useChannelSystemPolicies(mockChannelWithPolicyEnforcement));
+        const {result} = await renderHookWithContext(() => useChannelSystemPolicies(mockChannelWithPolicyEnforcement));
 
         await waitFor(() => {
             expect(result.current.loading).toBe(false);

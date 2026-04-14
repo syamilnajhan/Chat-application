@@ -7,7 +7,7 @@ import {IntlProvider, injectIntl} from 'react-intl';
 import QuickSwitchModal, {QuickSwitchModal as QuickSwitchModalClass} from 'components/quick_switch_modal/quick_switch_modal';
 import ChannelNavigator from 'components/sidebar/channel_navigator/channel_navigator';
 
-import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
+import {act, renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 import Constants from 'utils/constants';
 
 // Wrap the class component with injectIntl + forwardRef so refs work
@@ -31,16 +31,16 @@ describe('components/QuickSwitchModal', () => {
         },
     };
 
-    it('should match snapshot', () => {
-        const {container} = renderWithContext(<QuickSwitchModal {...baseProps}/>);
+    it('should match snapshot', async () => {
+        const {container} = await renderWithContext(<QuickSwitchModal {...baseProps}/>);
         expect(container).toMatchSnapshot();
     });
 
     describe('handleSubmit', () => {
-        it('should do nothing if nothing selected', () => {
+        it('should do nothing if nothing selected', async () => {
             const props = {...baseProps};
             const ref = React.createRef<QuickSwitchModalClass>();
-            renderWithContext(
+            await renderWithContext(
                 <QuickSwitchModalWithRef
                     {...props}
                     ref={ref}
@@ -48,15 +48,17 @@ describe('components/QuickSwitchModal', () => {
             );
             const instance = ref.current!;
 
-            instance.handleSubmit();
+            await act(async () => {
+                instance.handleSubmit();
+            });
             expect(props.onExited).not.toHaveBeenCalled();
             expect(props.actions.switchToChannel).not.toHaveBeenCalled();
         });
 
-        it('should fail to switch to a channel', (done) => {
+        it('should fail to switch to a channel', async () => {
             const props = {...baseProps};
             const ref = React.createRef<QuickSwitchModalClass>();
-            renderWithContext(
+            await renderWithContext(
                 <QuickSwitchModalWithRef
                     {...props}
                     ref={ref}
@@ -65,16 +67,14 @@ describe('components/QuickSwitchModal', () => {
             const instance = ref.current!;
 
             const channel = {id: 'channel_id', userId: 'user_id', type: Constants.DM_CHANNEL};
-            instance.handleSubmit({channel});
-            expect(props.actions.switchToChannel).toHaveBeenCalledWith(channel);
-
-            process.nextTick(() => {
-                expect(props.onExited).not.toHaveBeenCalled();
-                done();
+            await act(async () => {
+                instance.handleSubmit({channel});
             });
+            expect(props.actions.switchToChannel).toHaveBeenCalledWith(channel);
+            expect(props.onExited).not.toHaveBeenCalled();
         });
 
-        it('should switch to a channel', (done) => {
+        it('should switch to a channel', async () => {
             const props = {
                 ...baseProps,
                 actions: {
@@ -87,7 +87,7 @@ describe('components/QuickSwitchModal', () => {
             };
 
             const ref = React.createRef<QuickSwitchModalClass>();
-            renderWithContext(
+            await renderWithContext(
                 <QuickSwitchModalWithRef
                     {...props}
                     ref={ref}
@@ -96,16 +96,14 @@ describe('components/QuickSwitchModal', () => {
             const instance = ref.current!;
 
             const channel = {id: 'channel_id', userId: 'user_id', type: Constants.DM_CHANNEL};
-            instance.handleSubmit({channel});
-            expect(props.actions.switchToChannel).toHaveBeenCalledWith(channel);
-
-            process.nextTick(() => {
-                expect(props.onExited).toHaveBeenCalled();
-                done();
+            await act(async () => {
+                instance.handleSubmit({channel});
             });
+            expect(props.actions.switchToChannel).toHaveBeenCalledWith(channel);
+            expect(props.onExited).toHaveBeenCalled();
         });
 
-        it('should join the channel before switching', (done) => {
+        it('should join the channel before switching', async () => {
             const props = {
                 ...baseProps,
                 actions: {
@@ -118,7 +116,7 @@ describe('components/QuickSwitchModal', () => {
             };
 
             const ref = React.createRef<QuickSwitchModalClass>();
-            renderWithContext(
+            await renderWithContext(
                 <QuickSwitchModalWithRef
                     {...props}
                     ref={ref}
@@ -132,16 +130,14 @@ describe('components/QuickSwitchModal', () => {
                 channel,
             };
 
-            instance.handleSubmit(selected);
-            expect(props.actions.joinChannelById).toHaveBeenCalledWith(channel.id);
-
-            process.nextTick(() => {
-                expect(props.actions.switchToChannel).toHaveBeenCalledWith(channel);
-                done();
+            await act(async () => {
+                instance.handleSubmit(selected);
             });
+            expect(props.actions.joinChannelById).toHaveBeenCalledWith(channel.id);
+            expect(props.actions.switchToChannel).toHaveBeenCalledWith(channel);
         });
 
-        it('should not join the channel before switching if channel is DM', (done) => {
+        it('should not join the channel before switching if channel is DM', async () => {
             const props = {
                 ...baseProps,
                 actions: {
@@ -154,7 +150,7 @@ describe('components/QuickSwitchModal', () => {
             };
 
             const ref = React.createRef<QuickSwitchModalClass>();
-            renderWithContext(
+            await renderWithContext(
                 <QuickSwitchModalWithRef
                     {...props}
                     ref={ref}
@@ -168,14 +164,12 @@ describe('components/QuickSwitchModal', () => {
                 channel,
             };
 
-            instance.handleSubmit(selected);
+            await act(async () => {
+                instance.handleSubmit(selected);
+            });
             expect(props.actions.joinChannelById).not.toHaveBeenCalled();
             expect(props.actions.switchToChannel).toHaveBeenCalledWith(channel);
-
-            process.nextTick(() => {
-                expect(props.onExited).toHaveBeenCalled();
-                done();
-            });
+            expect(props.onExited).toHaveBeenCalled();
         });
     });
 
@@ -190,7 +184,7 @@ describe('components/QuickSwitchModal', () => {
                 },
             };
 
-            renderWithContext(
+            await renderWithContext(
                 <IntlProvider locale='en'>
                     <>
                         <ChannelNavigator {...channelNavigatorProps}/>

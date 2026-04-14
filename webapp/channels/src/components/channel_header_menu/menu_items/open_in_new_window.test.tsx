@@ -8,7 +8,7 @@ import type {ChannelType} from '@mattermost/types/channels';
 import {WithTestMenuContext} from 'components/menu/menu_context_test';
 
 import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
-import {popoutChannel} from 'utils/popouts/popout_windows';
+import {isChannelPopoutWindow, popoutChannel} from 'utils/popouts/popout_windows';
 import {TestHelper} from 'utils/test_helper';
 
 import MenuItemOpenInNewWindow from './open_in_new_window';
@@ -56,10 +56,11 @@ describe('MenuItemOpenInNewWindow', () => {
         jest.clearAllMocks();
     });
 
-    test('should render menu item and separator', () => {
+    test('should render nothing when already in a channel popout', async () => {
+        jest.mocked(isChannelPopoutWindow).mockReturnValue(true);
         const channel = TestHelper.getChannelMock({type: 'O' as ChannelType, name: 'town-square'});
 
-        renderWithContext(
+        await renderWithContext(
             <WithTestMenuContext>
                 <MenuItemOpenInNewWindow channel={channel}/>
             </WithTestMenuContext>,
@@ -73,7 +74,7 @@ describe('MenuItemOpenInNewWindow', () => {
     test('should call popoutChannel when clicked', async () => {
         const channel = TestHelper.getChannelMock({type: 'O' as ChannelType, name: 'town-square'});
 
-        renderWithContext(
+        await renderWithContext(
             <WithTestMenuContext>
                 <MenuItemOpenInNewWindow channel={channel}/>
             </WithTestMenuContext>,

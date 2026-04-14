@@ -8,7 +8,7 @@ import {bindActionCreators} from 'redux';
 import * as GlobalActions from 'actions/global_actions';
 
 import testConfigureStore from 'packages/mattermost-redux/test/test_store';
-import {renderWithContext, waitFor} from 'tests/react_testing_utils';
+import {renderWithContext, waitFor, act} from 'tests/react_testing_utils';
 import * as BrowserUtils from 'utils/browser_utils';
 import {StoragePrefixes} from 'utils/constants';
 
@@ -33,6 +33,14 @@ jest.mock('utils/browser_utils', () => ({
 
 jest.mock('actions/global_actions', () => ({
     redirectUserToDefaultTeam: jest.fn(),
+}));
+
+jest.mock('components/initial_loading_screen', () => ({
+    __esModule: true,
+    default: {
+        start: jest.fn(),
+        stop: jest.fn(),
+    },
 }));
 
 jest.mock('mattermost-redux/actions/general', () => ({
@@ -122,10 +130,44 @@ describe('components/Root', () => {
             noAccounts: true,
         };
 
-        renderWithContext(<Root {...props}/>);
+        await renderWithContext(<Root {...props}/>);
 
         await waitFor(() => {
             expect(props.history.push).toHaveBeenCalledWith('/signup_user_complete');
+        });
+    });
+
+    test('should show initial loading state then stop loading screen after config is loaded', async () => {
+        const InitialLoadingScreen = require('components/initial_loading_screen').default;
+        InitialLoadingScreen.stop.mockClear();
+
+        let resolveLoadConfig: (value: {isLoaded: boolean; isMeRequested: boolean}) => void;
+        const props = {
+            ...baseProps,
+            actions: {
+                ...baseProps.actions,
+                loadConfigAndMe: jest.fn().mockImplementation(() => {
+                    return new Promise((resolve) => {
+                        resolveLoadConfig = resolve;
+                    });
+                }),
+            },
+        };
+
+        const {container} = await renderWithContext(<Root {...props}/>);
+
+        // Initially, app routes should not be mounted (loading state)
+        expect(container.innerHTML).toBe('<div></div>');
+        expect(InitialLoadingScreen.stop).not.toHaveBeenCalled();
+
+        // Config finishes loading
+        await act(async () => {
+            resolveLoadConfig!({isLoaded: true, isMeRequested: false});
+        });
+
+        // Loading screen should be stopped after config and plugins initialize
+        await waitFor(() => {
+            expect(InitialLoadingScreen.stop).toHaveBeenCalledWith('root');
         });
     });
 
@@ -146,7 +188,7 @@ describe('components/Root', () => {
             },
         };
 
-        renderWithContext(<Root {...props}/>);
+        await renderWithContext(<Root {...props}/>);
 
         await waitFor(() => {
             expect(props.actions.loadConfigAndMe).toHaveBeenCalledTimes(1);
@@ -174,7 +216,7 @@ describe('components/Root', () => {
             },
         };
 
-        renderWithContext(<Root {...props}/>);
+        await renderWithContext(<Root {...props}/>);
 
         await waitFor(() => {
             expect(props.actions.loadConfigAndMe).toHaveBeenCalledTimes(1);
@@ -191,7 +233,7 @@ describe('components/Root', () => {
             } as unknown as RouteComponentProps['history'],
         };
 
-        const {rerender} = renderWithContext(<Root {...props}/>);
+        const {rerender} = await renderWithContext(<Root {...props}/>);
 
         expect(props.history.push).not.toHaveBeenCalled();
 
@@ -208,7 +250,7 @@ describe('components/Root', () => {
     });
 
     test('should reload on focus after getting signal login event from another tab', async () => {
-        renderWithContext(<Root {...baseProps}/>);
+        await renderWithContext(<Root {...baseProps}/>);
 
         const loginSignal = new StorageEvent('storage', {
             key: StoragePrefixes.LOGIN,
@@ -239,7 +281,7 @@ describe('components/Root', () => {
         };
 
         test('should show for normal cases', async () => {
-            renderWithContext(<Root {...landingProps}/>);
+            await renderWithContext(<Root {...landingProps}/>);
 
             await waitFor(() => {
                 expect(landingProps.history.push).toHaveBeenCalledWith('/landing#/');
@@ -256,7 +298,7 @@ describe('components/Root', () => {
                 } as RouteComponentProps,
             };
 
-            renderWithContext(<Root {...props}/>);
+            await renderWithContext(<Root {...props}/>);
 
             await waitFor(() => {
                 expect(props.history.push).not.toHaveBeenCalled();
@@ -269,7 +311,7 @@ describe('components/Root', () => {
                 enableDesktopLandingPage: false,
             };
 
-            renderWithContext(<Root {...props}/>);
+            await renderWithContext(<Root {...props}/>);
 
             await waitFor(() => {
                 expect(props.history.push).not.toHaveBeenCalled();

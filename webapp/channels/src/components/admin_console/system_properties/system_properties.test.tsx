@@ -68,7 +68,7 @@ describe('SystemProperties', () => {
 
     describe('UserProperties', () => {
         it('loads custom user properties', async () => {
-            renderWithContext(<SystemProperties disabled={false}/>, getBaseState());
+            await renderWithContext(<SystemProperties disabled={false}/>, getBaseState(), {flushEffects: false});
 
             await waitFor(() => {
                 expect(screen.queryByText('Loading')).toBeInTheDocument();

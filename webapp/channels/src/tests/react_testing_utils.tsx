@@ -39,25 +39,38 @@ export type FullContextOptions = {
     useMockedStore?: boolean;
     pluginReducers?: string[];
     history?: History<unknown>;
+    flushEffects?: boolean;
 }
 
-export const renderWithContext = (
+const fullContextOptionsKeys = new Set<string>(['intlMessages', 'locale', 'useMockedStore', 'pluginReducers', 'history', 'flushEffects']);
+
+function isFullContextOptions(value: unknown): value is FullContextOptions {
+    if (!value || typeof value !== 'object') {
+        return false;
+    }
+    return Object.keys(value).every((key) => fullContextOptionsKeys.has(key));
+}
+
+export const renderWithContext = async (
     component: React.ReactElement,
-    initialState: DeepPartial<GlobalState> = {},
+    initialStateOrOptions?: DeepPartial<GlobalState> | FullContextOptions,
     partialOptions?: FullContextOptions,
 ) => {
+    const resolvedOptions = partialOptions ?? (isFullContextOptions(initialStateOrOptions) ? initialStateOrOptions : undefined);
+    const initialState: DeepPartial<GlobalState> = isFullContextOptions(initialStateOrOptions) ? {} : (initialStateOrOptions ?? {});
+
     const options = {
-        intlMessages: partialOptions?.intlMessages,
-        locale: partialOptions?.locale ?? 'en',
-        useMockedStore: partialOptions?.useMockedStore ?? false,
+        intlMessages: resolvedOptions?.intlMessages,
+        locale: resolvedOptions?.locale ?? 'en',
+        useMockedStore: resolvedOptions?.useMockedStore ?? false,
     };
 
-    const testStore = configureOrMockStore(initialState, options.useMockedStore, partialOptions?.pluginReducers);
+    const testStore = configureOrMockStore(initialState, options.useMockedStore, resolvedOptions?.pluginReducers);
 
     // Store these in an object so that they can be maintained through rerenders
     const renderState = {
         component,
-        history: partialOptions?.history ?? createBrowserHistory(),
+        history: resolvedOptions?.history ?? createBrowserHistory(),
         options,
         store: testStore,
     };
@@ -71,6 +84,10 @@ export const renderWithContext = (
         },
     });
 
+    if (resolvedOptions?.flushEffects !== false) {
+        await flushEffects();
+    }
+
     return {
         ...results,
         rerender: (newComponent: React.ReactElement) => {
@@ -83,7 +100,7 @@ export const renderWithContext = (
          * Rerenders the component after replacing the entire store state with the provided one.
          */
         replaceStoreState: (newInitialState: DeepPartial<GlobalState>) => {
-            renderState.store = configureOrMockStore(newInitialState, renderState.options.useMockedStore, partialOptions?.pluginReducers);
+            renderState.store = configureOrMockStore(newInitialState, renderState.options.useMockedStore, resolvedOptions?.pluginReducers);
 
             results.rerender(renderState.component);
         },
@@ -93,7 +110,7 @@ export const renderWithContext = (
          */
         updateStoreState: (stateDiff: DeepPartial<GlobalState>) => {
             const newInitialState = mergeObjects(renderState.store.getState(), stateDiff);
-            renderState.store = configureOrMockStore(newInitialState, renderState.options.useMockedStore, partialOptions?.pluginReducers);
+            renderState.store = configureOrMockStore(newInitialState, renderState.options.useMockedStore, resolvedOptions?.pluginReducers);
 
             results.rerender(renderState.component);
         },
@@ -101,23 +118,26 @@ export const renderWithContext = (
     };
 };
 
-export const renderHookWithContext = <TProps, TResult>(
+export const renderHookWithContext = async <TProps, TResult>(
     callback: (props: TProps) => TResult,
-    initialState: DeepPartial<GlobalState> = {},
+    initialStateOrOptions?: DeepPartial<GlobalState> | FullContextOptions,
     partialOptions?: FullContextOptions,
 ) => {
+    const resolvedOptions = partialOptions ?? (isFullContextOptions(initialStateOrOptions) ? initialStateOrOptions : undefined);
+    const initialState: DeepPartial<GlobalState> = isFullContextOptions(initialStateOrOptions) ? {} : (initialStateOrOptions ?? {});
+
     const options = {
-        intlMessages: partialOptions?.intlMessages,
-        locale: partialOptions?.locale ?? 'en',
-        useMockedStore: partialOptions?.useMockedStore ?? false,
+        intlMessages: resolvedOptions?.intlMessages,
+        locale: resolvedOptions?.locale ?? 'en',
+        useMockedStore: resolvedOptions?.useMockedStore ?? false,
     };
 
-    const testStore = configureOrMockStore(initialState, options.useMockedStore, partialOptions?.pluginReducers);
+    const testStore = configureOrMockStore(initialState, options.useMockedStore, resolvedOptions?.pluginReducers);
 
     // Store these in an object so that they can be maintained through rerenders
     const renderState = {
         callback,
-        history: partialOptions?.history ?? createBrowserHistory(),
+        history: resolvedOptions?.history ?? createBrowserHistory(),
         options,
         store: testStore,
     };
@@ -130,6 +150,10 @@ export const renderHookWithContext = <TProps, TResult>(
         },
     });
 
+    if (resolvedOptions?.flushEffects !== false) {
+        await flushEffects();
+    }
+
     return {
         ...results,
 
@@ -137,7 +161,7 @@ export const renderHookWithContext = <TProps, TResult>(
          * Rerenders the component after replacing the entire store state with the provided one.
          */
         replaceStoreState: (newInitialState: DeepPartial<GlobalState>) => {
-            renderState.store = configureOrMockStore(newInitialState, renderState.options.useMockedStore, partialOptions?.pluginReducers);
+            renderState.store = configureOrMockStore(newInitialState, renderState.options.useMockedStore, resolvedOptions?.pluginReducers);
 
             results.rerender();
         },
@@ -201,33 +225,36 @@ const Providers = ({children, store, history, options}: RenderStateProps) => {
 };
 
 /**
- * After `render` / `renderWithContext`, runs an async `act` boundary so updates from mount effects
- * (e.g. promise chains) can commit. Does not wrap the render call itself.
+ * Flushes pending microtasks inside an `act` boundary so that state updates from mount effects
+ * (e.g. promise chains in useEffect) commit without triggering act() warnings.
  *
- * @param microtaskRounds How many times to `await Promise.resolve()` inside `act`, yielding to the
- * microtask queue between each. Increase above the default when mocked thunks resolve in sequence
- * (e.g. effect + multiple `await`s) so `setState` runs inside `act` and React does not warn.
- * @default 1
+ * Each `await Promise.resolve()` advances the microtask queue by one tick. 10 rounds is chosen
+ * because the deepest observed async chain in mount effects was 3 sequential awaits (e.g. effect
+ * dispatches a thunk that awaits an API call that triggers setState). 10 provides ~3x headroom
+ * over the worst case while adding negligible cost (~10 microseconds total).
+ *
+ * Called automatically by `renderWithContext` and `renderHookWithContext`.
+ *
+ * **Trade-off**: Because effects resolve before the render result is returned, intermediate states
+ * (loading spinners, skeleton screens) are no longer observable. To test intermediate states,
+ * either mock the async action so it never resolves, or pass `{flushEffects: false}`:
+ *
+ * @example
+ * ```ts
+ * // Option 1: Mock the async action to stay pending
+ * jest.spyOn(Client4, 'getUser').mockReturnValue(new Promise(() => {}));
+ * const {container} = await renderWithContext(<UserProfile userId='uid'/>);
+ * expect(screen.getByText('Loading...')).toBeInTheDocument();
+ *
+ * // Option 2: Skip flushing effects
+ * const {result} = await renderHookWithContext(() => useMyHook(), {flushEffects: false});
+ * expect(result.current.loading).toBe(true);
+ * ```
  */
-export function runPostRenderAct(microtaskRounds: number = 1) {
-    const rounds = Math.max(1, microtaskRounds);
+function flushEffects() {
     return act(async () => {
-        const drainMicrotasks = async (remaining: number): Promise<void> => {
-            if (remaining <= 0) {
-                return;
-            }
-            await Promise.resolve();
-            await drainMicrotasks(remaining - 1);
-        };
-        await drainMicrotasks(rounds);
+        for (let i = 0; i < 10; i++) {
+            await Promise.resolve(); // eslint-disable-line no-await-in-loop
+        }
     });
-}
-
-/**
- * A helper to use when an Enzyme test needs to wait for async code to run in a component before generating a snapshot.
- *
- * This should only be used in those cases.
- */
-export function waitForEnzymeSnapshot() {
-    return act(async () => {});
 }

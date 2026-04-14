@@ -11,7 +11,7 @@ import type {ActionResult} from 'mattermost-redux/types/actions';
 
 import EditIncomingWebhook from 'components/integrations/edit_incoming_webhook/edit_incoming_webhook';
 
-import {renderWithContext, screen} from 'tests/react_testing_utils';
+import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 import {getHistory} from 'utils/browser_history';
 import {TestHelper} from 'utils/test_helper';
 
@@ -90,25 +90,25 @@ describe('components/integrations/EditIncomingWebhook', () => {
         getIncomingHook.mockReset();
     });
 
-    test('should show Loading screen when no hook is provided', () => {
+    test('should show Loading screen when no hook is provided', async () => {
         const props = {...requiredProps, actions};
-        const {container} = renderWithContext(<EditIncomingWebhook {...props}/>, initialState as GlobalState);
+        const {container} = await renderWithContext(<EditIncomingWebhook {...props}/>, initialState as GlobalState);
 
         expect(container).toMatchSnapshot();
         expect(getIncomingHook).toHaveBeenCalledTimes(1);
         expect(getIncomingHook).toHaveBeenCalledWith(props.hookId);
     });
 
-    test('should show AbstractIncomingWebhook', () => {
+    test('should show AbstractIncomingWebhook', async () => {
         const props = {...requiredProps, actions, hook};
-        const {container} = renderWithContext(<EditIncomingWebhook {...props}/>, initialState as GlobalState);
+        const {container} = await renderWithContext(<EditIncomingWebhook {...props}/>, initialState as GlobalState);
 
         expect(container).toMatchSnapshot();
     });
 
-    test('should not call getIncomingHook', () => {
+    test('should not call getIncomingHook', async () => {
         const props = {...requiredProps, enableIncomingWebhooks: false, actions};
-        const {container} = renderWithContext(<EditIncomingWebhook {...props}/>, initialState as GlobalState);
+        const {container} = await renderWithContext(<EditIncomingWebhook {...props}/>, initialState as GlobalState);
 
         expect(container).toMatchSnapshot();
         expect(getIncomingHook).toHaveBeenCalledTimes(0);
@@ -119,11 +119,11 @@ describe('components/integrations/EditIncomingWebhook', () => {
         const newActions = {...actions, updateIncomingHook: newUpdateIncomingHook};
         const asyncHook = {...hook};
         const props = {...requiredProps, actions: newActions, hook};
-        const {container} = renderWithContext(<EditIncomingWebhook {...props}/>, initialState as GlobalState);
+        const {container} = await renderWithContext(<EditIncomingWebhook {...props}/>, initialState as GlobalState);
 
         // Submit the form via the Update button
         const submitButton = screen.getByRole('button', {name: 'Update'});
-        await submitButton.click();
+        await userEvent.click(submitButton);
 
         expect(container).toMatchSnapshot();
         expect(newActions.updateIncomingHook).toHaveBeenCalledTimes(1);
@@ -138,10 +138,10 @@ describe('components/integrations/EditIncomingWebhook', () => {
         const newActions = {...actions, updateIncomingHook: newUpdateIncomingHook};
         const asyncHook = {...hook};
         const props = {...requiredProps, actions: newActions, hook};
-        const {container} = renderWithContext(<EditIncomingWebhook {...props}/>, initialState as GlobalState);
+        const {container} = await renderWithContext(<EditIncomingWebhook {...props}/>, initialState as GlobalState);
 
         const submitButton = screen.getByRole('button', {name: 'Update'});
-        await submitButton.click();
+        await userEvent.click(submitButton);
 
         expect(container).toMatchSnapshot();
         expect(newActions.updateIncomingHook).toHaveBeenCalledTimes(1);
@@ -156,10 +156,10 @@ describe('components/integrations/EditIncomingWebhook', () => {
         const newActions = {...actions, updateIncomingHook: newUpdateIncomingHook};
         const asyncHook = {...hook};
         const props = {...requiredProps, actions: newActions, hook};
-        renderWithContext(<EditIncomingWebhook {...props}/>, initialState as GlobalState);
+        await renderWithContext(<EditIncomingWebhook {...props}/>, initialState as GlobalState);
 
         const submitButton = screen.getByRole('button', {name: 'Update'});
-        await submitButton.click();
+        await userEvent.click(submitButton);
 
         expect(newUpdateIncomingHook).toHaveBeenCalledTimes(1);
         expect(newUpdateIncomingHook).toHaveBeenCalledWith({

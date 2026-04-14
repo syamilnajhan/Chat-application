@@ -40,7 +40,7 @@ describe('components/AboutBuildModal', () => {
             connected: false,
             serverHostname: '',
         };
-        jest.restoreAllMocks();
+        jest.clearAllMocks();
     });
 
     beforeEach(() => {
@@ -72,8 +72,8 @@ describe('components/AboutBuildModal', () => {
         };
     });
 
-    test('should match snapshot for enterprise edition', () => {
-        renderAboutBuildModal({config, license, socketStatus});
+    test('should match snapshot for enterprise edition', async () => {
+        await renderAboutBuildModal({config, license, socketStatus});
         expect(screen.getByTestId('aboutModalVersionInfo')).toHaveTextContent('Server Version: 3.6.0');
         expect(screen.getByTestId('aboutModalVersionInfo')).toHaveTextContent('Database Schema Version: 77');
         expect(screen.getByTestId('aboutModalVersionInfo')).toHaveTextContent('Build Number: 123456');
@@ -88,14 +88,14 @@ describe('components/AboutBuildModal', () => {
         expect(screen.getByRole('link', {name: 'mobile'})).toHaveAttribute('href', 'https://github.com/mattermost/mattermost-mobile/blob/master/NOTICE.txt');
     });
 
-    test('should match snapshot for team edition', () => {
+    test('should match snapshot for team edition', async () => {
         const teamConfig = {
             ...config,
             BuildEnterpriseReady: 'false',
             BuildHashEnterprise: '',
         };
 
-        renderAboutBuildModal({config: teamConfig, license: {}, socketStatus: {connected: false}});
+        await renderAboutBuildModal({config: teamConfig, license: {}, socketStatus: {connected: false}});
         expect(screen.getByTestId('aboutModalVersionInfo')).toHaveTextContent('Server Version: 3.6.0');
         expect(screen.getByTestId('aboutModalVersionInfo')).toHaveTextContent('Database Schema Version: 77');
         expect(screen.getByTestId('aboutModalVersionInfo')).toHaveTextContent('Build Number: 123456');
@@ -110,12 +110,12 @@ describe('components/AboutBuildModal', () => {
         expect(screen.getByRole('link', {name: 'mobile'})).toHaveAttribute('href', 'https://github.com/mattermost/mattermost-mobile/blob/master/NOTICE.txt');
     });
 
-    test('should match snapshot for cloud edition', () => {
+    test('should match snapshot for cloud edition', async () => {
         if (license !== null) {
             license.Cloud = 'true';
         }
 
-        renderWithContext(
+        await renderWithContext(
             <AboutBuildModalCloud
                 config={config}
                 license={license}
@@ -134,7 +134,7 @@ describe('components/AboutBuildModal', () => {
         expect(screen.getByRole('link', {name: 'mobile'})).toHaveAttribute('href', 'https://github.com/mattermost/mattermost-mobile/blob/master/NOTICE.txt');
     });
 
-    test('should show n/a if this is a dev build', () => {
+    test('should show n/a if this is a dev build', async () => {
         const sameBuildConfig = {
             ...config,
             BuildEnterpriseReady: 'false',
@@ -144,7 +144,7 @@ describe('components/AboutBuildModal', () => {
             BuildNumber: 'dev',
         };
 
-        renderAboutBuildModal({config: sameBuildConfig, license: {}, socketStatus: {connected: true}});
+        await renderAboutBuildModal({config: sameBuildConfig, license: {}, socketStatus: {connected: true}});
 
         expect(screen.getByTestId('aboutModalVersionInfo')).toHaveTextContent('Server Version: dev');
         expect(screen.getByTestId('aboutModalVersionInfo')).toHaveTextContent('Database Schema Version: 77');
@@ -176,7 +176,7 @@ describe('components/AboutBuildModal', () => {
             },
         };
 
-        renderWithContext(
+        await renderWithContext(
             <AboutBuildModal
                 config={config}
                 license={license}
@@ -190,7 +190,7 @@ describe('components/AboutBuildModal', () => {
         expect(onExited).toHaveBeenCalledTimes(1);
     });
 
-    test('should show default tos and privacy policy links and not the config links', () => {
+    test('should show default tos and privacy policy links and not the config links', async () => {
         const state = {
             entities: {
                 general: {
@@ -204,7 +204,7 @@ describe('components/AboutBuildModal', () => {
                 },
             },
         };
-        renderWithContext(
+        await renderWithContext(
             <AboutBuildModal
                 config={config}
                 license={license}
@@ -226,7 +226,7 @@ describe('components/AboutBuildModal', () => {
         // Override the global mock for this specific test
         jest.spyOn(Client4, 'getLicenseLoadMetric').mockResolvedValue({load: 75});
 
-        renderAboutBuildModal({
+        await renderAboutBuildModal({
             license: {
                 IsLicensed: 'true',
                 Company: 'Mattermost Inc',
@@ -241,7 +241,7 @@ describe('components/AboutBuildModal', () => {
 
     test('should not show load metric when API returns zero', async () => {
         // This uses the mock set in beforeEach that returns load: 0
-        renderAboutBuildModal();
+        await renderAboutBuildModal();
 
         // Wait for any async operations to complete
         await waitFor(() => {
@@ -258,7 +258,7 @@ describe('components/AboutBuildModal', () => {
         // Mock the API call to throw an error
         jest.spyOn(Client4, 'getLicenseLoadMetric').mockRejectedValue(new Error('API error'));
 
-        renderAboutBuildModal();
+        await renderAboutBuildModal();
 
         // Wait for the API call to be made
         await waitFor(() => {
@@ -270,41 +270,41 @@ describe('components/AboutBuildModal', () => {
         expect(screen.getByTestId('aboutModalVersionInfo')).not.toHaveTextContent('Load Metric:');
     });
 
-    test('should show FIPS indicator when IsFipsEnabled is true', () => {
+    test('should show FIPS indicator when IsFipsEnabled is true', async () => {
         const fipsConfig = {
             ...config,
             IsFipsEnabled: 'true',
         };
 
-        renderAboutBuildModal({config: fipsConfig});
+        await renderAboutBuildModal({config: fipsConfig});
 
         expect(screen.getByTestId('aboutModalVersionInfo')).toHaveTextContent('Server Version: 3.6.0 (FIPS)');
     });
 
-    test('should not show FIPS indicator when IsFipsEnabled is false', () => {
+    test('should not show FIPS indicator when IsFipsEnabled is false', async () => {
         const nonFipsConfig = {
             ...config,
             IsFipsEnabled: 'false',
         };
 
-        renderAboutBuildModal({config: nonFipsConfig});
+        await renderAboutBuildModal({config: nonFipsConfig});
 
         expect(screen.getByTestId('aboutModalVersionInfo')).toHaveTextContent('Server Version: 3.6.0');
         expect(screen.getByTestId('aboutModalVersionInfo')).not.toHaveTextContent('(FIPS)');
     });
 
-    test('should not show FIPS indicator when IsFipsEnabled is not set', () => {
+    test('should not show FIPS indicator when IsFipsEnabled is not set', async () => {
         const nonFipsConfig = {
             ...config,
         };
 
-        renderAboutBuildModal({config: nonFipsConfig});
+        await renderAboutBuildModal({config: nonFipsConfig});
 
         expect(screen.getByTestId('aboutModalVersionInfo')).toHaveTextContent('Server Version: 3.6.0');
         expect(screen.getByTestId('aboutModalVersionInfo')).not.toHaveTextContent('(FIPS)');
     });
 
-    function renderAboutBuildModal(props = {}) {
+    async function renderAboutBuildModal(props = {}) {
         const onExited = jest.fn();
         const show = true;
 

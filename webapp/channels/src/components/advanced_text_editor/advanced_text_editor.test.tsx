@@ -11,7 +11,7 @@ import type {FileUpload} from 'components/file_upload/file_upload';
 import type Textbox from 'components/textbox/textbox';
 
 import mergeObjects from 'packages/mattermost-redux/test/merge_objects';
-import {renderWithContext, userEvent, screen} from 'tests/react_testing_utils';
+import {act, renderWithContext, userEvent, screen} from 'tests/react_testing_utils';
 import Constants, {Locations, StoragePrefixes} from 'utils/constants';
 import {TestHelper} from 'utils/test_helper';
 
@@ -197,7 +197,7 @@ const baseProps = {
 describe('components/avanced_text_editor/advanced_text_editor', () => {
     describe('keyDown behavior', () => {
         it('ESC should blur the input', async () => {
-            renderWithContext(
+            await renderWithContext(
                 <AdvancedTextEditor
                     {...baseProps}
                 />,
@@ -225,7 +225,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                 ...baseProps,
                 isInEditMode: true,
             };
-            renderWithContext(
+            await renderWithContext(
                 <AdvancedTextEditor
                     {...props}
                 />,
@@ -243,8 +243,10 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             await userEvent.type(textbox, 'something{escape}', {advanceTimers: jest.advanceTimersByTime});
             expect(textbox).not.toHaveFocus();
 
-            // save is called with a short delayed after pressing escape key
-            jest.advanceTimersByTime(Constants.SAVE_DRAFT_TIMEOUT + 50);
+            // save is called with a short delay after pressing escape key
+            await act(() => {
+                jest.advanceTimersByTime(Constants.SAVE_DRAFT_TIMEOUT + 50);
+            });
             expect(mockedRemoveDraft).toHaveBeenCalled();
             expect(mockedUpdateDraft).not.toHaveBeenCalled();
 
@@ -253,7 +255,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
     });
 
     it('should set the textbox value to an existing draft on mount and when changing channels', async () => {
-        const {rerender} = renderWithContext(
+        const {rerender} = await renderWithContext(
             <AdvancedTextEditor
                 {...baseProps}
             />,
@@ -288,7 +290,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
     });
 
     it('should save a new draft when changing channels', async () => {
-        const {rerender} = renderWithContext(
+        const {rerender} = await renderWithContext(
             <AdvancedTextEditor
                 {...baseProps}
             />,
@@ -314,7 +316,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
     });
 
     it('MM-60541 should not save an unmodified draft when changing channels', async () => {
-        const {rerender} = renderWithContext(
+        const {rerender} = await renderWithContext(
             <AdvancedTextEditor
                 {...baseProps}
             />,
@@ -344,7 +346,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
     });
 
     it('should save an updated draft when changing channels', async () => {
-        const {rerender} = renderWithContext(
+        const {rerender} = await renderWithContext(
             <AdvancedTextEditor
                 {...baseProps}
             />,
@@ -380,7 +382,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
     });
 
     it('should deleted a deleted draft when changing channels', async () => {
-        const {rerender} = renderWithContext(
+        const {rerender} = await renderWithContext(
             <AdvancedTextEditor
                 {...baseProps}
             />,
@@ -414,7 +416,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
     });
 
     it('MM-60541 should not attempt to delete a non-existent draft when changing channels', async () => {
-        const {rerender} = renderWithContext(
+        const {rerender} = await renderWithContext(
             <AdvancedTextEditor
                 {...baseProps}
             />,
@@ -435,14 +437,14 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         expect(mockedUpdateDraft).not.toHaveBeenCalled();
     });
 
-    it('should show @mention warning when a mention exists in the message', () => {
+    it('should show @mention warning when a mention exists in the message', async () => {
         const props = {
             ...baseProps,
             rootId: 'post_id_1',
             isInEditMode: true,
         };
 
-        renderWithContext(
+        await renderWithContext(
             <AdvancedTextEditor
                 {...props}
             />,
@@ -462,12 +464,12 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         expect(screen.getByText('Editing this message with an \'@mention\' will not notify the recipient.')).toBeVisible();
     });
 
-    it('should have file upload overlay', () => {
+    it('should have file upload overlay', async () => {
         const props: Props = {
             ...baseProps,
         };
 
-        const {container, rerender} = renderWithContext(
+        const {container, rerender} = await renderWithContext(
             <AdvancedTextEditor
                 {...props}
             />,
@@ -506,7 +508,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('should add emojis to the end of the text', async () => {
-            renderWithContext(
+            await renderWithContext(
                 <AdvancedTextEditor
                     {...baseProps}
                 />,
@@ -537,7 +539,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('should add a space after the existing text if needed', async () => {
-            renderWithContext(
+            await renderWithContext(
                 <AdvancedTextEditor {...baseProps}/>,
                 testState,
             );
@@ -559,7 +561,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('should be able to add an emoji in the middle of the text', async () => {
-            renderWithContext(
+            await renderWithContext(
                 <AdvancedTextEditor {...baseProps}/>,
                 testState,
             );
@@ -585,7 +587,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('should be able to add an emoji in the middle of the text without adding an extra space', async () => {
-            renderWithContext(
+            await renderWithContext(
                 <AdvancedTextEditor {...baseProps}/>,
                 testState,
             );

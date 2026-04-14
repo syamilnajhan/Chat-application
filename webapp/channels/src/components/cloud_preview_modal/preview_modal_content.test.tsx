@@ -26,20 +26,20 @@ describe('PreviewModalContent', () => {
         useCase: 'missionops',
     };
 
-    const renderComponent = (content: PreviewModalContentData) => {
+    const renderComponent = async (content: PreviewModalContentData) => {
         return renderWithContext(
             <PreviewModalContent content={content}/>,
         );
     };
 
-    it('should render title and subtitle', () => {
-        renderComponent(baseContent);
+    it('should render title and subtitle', async () => {
+        await renderComponent(baseContent);
 
         expect(screen.getByText('Test Title')).toBeInTheDocument();
         expect(screen.getByText('Test subtitle with bold text')).toBeInTheDocument();
     });
 
-    it('should render SKU label with logo when provided', () => {
+    it('should render SKU label with logo when provided', async () => {
         const content = {
             ...baseContent,
             skuLabel: {
@@ -48,7 +48,7 @@ describe('PreviewModalContent', () => {
             },
         };
 
-        renderComponent(content);
+        await renderComponent(content);
 
         expect(screen.getByText('ENTERPRISE')).toBeInTheDocument();
         const skuLabelContainer = screen.getByText('ENTERPRISE').closest('.preview-modal-content__sku-label');
@@ -56,7 +56,7 @@ describe('PreviewModalContent', () => {
         expect(screen.getByLabelText('Mattermost Logo')).toBeInTheDocument();
     });
 
-    it('should not render SKU label when not provided', () => {
+    it('should not render SKU label when not provided', async () => {
         const contentWithoutSku = {
             ...baseContent,
             skuLabel: {
@@ -65,20 +65,20 @@ describe('PreviewModalContent', () => {
             },
         };
 
-        renderComponent(contentWithoutSku);
+        await renderComponent(contentWithoutSku);
 
         expect(screen.queryByText('ENTERPRISE')).not.toBeInTheDocument();
         const skuContainer = document.querySelector('.preview-modal-content__sku-label');
         expect(skuContainer).not.toBeInTheDocument();
     });
 
-    it('should render video when videoUrl is provided with .mp4 extension', () => {
+    it('should render video when videoUrl is provided with .mp4 extension', async () => {
         const content = {
             ...baseContent,
             videoUrl: 'https://example.com/video.mp4',
         };
 
-        renderComponent(content);
+        await renderComponent(content);
 
         const video = screen.getByTestId('video-element') as HTMLVideoElement;
         expect(video).toBeInTheDocument();
@@ -88,40 +88,40 @@ describe('PreviewModalContent', () => {
         expect(video.tagName).toBe('VIDEO');
     });
 
-    it('should render video with poster when videoPoster is provided', () => {
+    it('should render video with poster when videoPoster is provided', async () => {
         const content = {
             ...baseContent,
             videoUrl: 'https://example.com/video.mp4',
             videoPoster: 'https://example.com/poster.jpg',
         };
 
-        renderComponent(content);
+        await renderComponent(content);
 
         const video = screen.getByTestId('video-element') as HTMLVideoElement;
         expect(video).toBeInTheDocument();
         expect(video.poster).toBe('https://example.com/poster.jpg');
     });
 
-    it('should render video without poster when videoPoster is not provided', () => {
+    it('should render video without poster when videoPoster is not provided', async () => {
         const content = {
             ...baseContent,
             videoUrl: 'https://example.com/video.mp4',
         };
 
-        renderComponent(content);
+        await renderComponent(content);
 
         const video = screen.getByTestId('video-element') as HTMLVideoElement;
         expect(video).toBeInTheDocument();
         expect(video.poster).toBe('');
     });
 
-    it('should show play button initially for video content', () => {
+    it('should show play button initially for video content', async () => {
         const content = {
             ...baseContent,
             videoUrl: 'https://example.com/video.mp4',
         };
 
-        renderComponent(content);
+        await renderComponent(content);
 
         const playButton = screen.getByLabelText('Play video');
         expect(playButton).toBeInTheDocument();
@@ -138,7 +138,7 @@ describe('PreviewModalContent', () => {
         const mockPlay = jest.fn();
         HTMLVideoElement.prototype.play = mockPlay;
 
-        renderComponent(content);
+        await renderComponent(content);
 
         const playButton = screen.getByLabelText('Play video');
         await userEvent.click(playButton);
@@ -147,25 +147,25 @@ describe('PreviewModalContent', () => {
         expect(screen.queryByLabelText('Play video')).not.toBeInTheDocument();
     });
 
-    it('should render video when videoUrl is provided with .webm extension', () => {
+    it('should render video when videoUrl is provided with .webm extension', async () => {
         const content = {
             ...baseContent,
             videoUrl: 'test-video.webm',
         };
 
-        renderComponent(content);
+        await renderComponent(content);
 
         expect(screen.getByTestId('video-element')).toBeInTheDocument();
         expect(screen.getByTestId('video-element')).toHaveAttribute('src', 'test-video.webm');
     });
 
-    it('should render image when videoUrl is provided with image extension', () => {
+    it('should render image when videoUrl is provided with image extension', async () => {
         const content = {
             ...baseContent,
             videoUrl: 'https://example.com/image.png',
         };
 
-        renderComponent(content);
+        await renderComponent(content);
 
         const images = screen.getAllByRole('img');
         const contentImage = images.find((img) => (img as HTMLImageElement).src === 'https://example.com/image.png');
@@ -173,8 +173,8 @@ describe('PreviewModalContent', () => {
         expect((contentImage as HTMLImageElement).alt).toBe('Test Title');
     });
 
-    it('should not render video container when videoUrl is not provided', () => {
-        renderComponent(baseContent);
+    it('should not render video container when videoUrl is not provided', async () => {
+        await renderComponent(baseContent);
 
         expect(screen.queryByRole('video')).not.toBeInTheDocument();
 
@@ -187,13 +187,13 @@ describe('PreviewModalContent', () => {
         expect(contentImages).toHaveLength(0);
     });
 
-    it('should render video when videoUrl is provided with .mov extension', () => {
+    it('should render video when videoUrl is provided with .mov extension', async () => {
         const content = {
             ...baseContent,
             videoUrl: 'test-video.mov',
         };
 
-        renderComponent(content);
+        await renderComponent(content);
 
         expect(screen.getByTestId('video-element')).toBeInTheDocument();
         expect(screen.getByTestId('video-element')).toHaveAttribute('src', 'test-video.mov');

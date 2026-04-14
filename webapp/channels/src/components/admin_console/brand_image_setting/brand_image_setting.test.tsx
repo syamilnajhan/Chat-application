@@ -22,18 +22,16 @@ describe('components/admin_console/brand_image_setting', () => {
 
     const deleteButtonTestId = 'remove-image__btn';
 
-    let scope: nock.Scope;
-
     beforeAll(() => {
-        scope = nock(Client4.getBaseRoute()).persist().get('/brand/image').query(true).reply(200);
+        nock(Client4.getBaseRoute()).persist().get('/brand/image').query(true).reply(200);
     });
 
     afterAll(() => {
         nock.cleanAll();
     });
 
-    test('should register and unregister save handler when mounted and unmounted respectively', () => {
-        const {unmount} = renderWithContext(<BrandImageSetting {...baseProps}/>);
+    test('should register and unregister save handler when mounted and unmounted respectively', async () => {
+        const {unmount} = await renderWithContext(<BrandImageSetting {...baseProps}/>);
 
         expect(baseProps.registerSaveAction).toHaveBeenCalledTimes(1);
 
@@ -43,23 +41,21 @@ describe('components/admin_console/brand_image_setting', () => {
     });
 
     test('should show delete button if brand image exists', async () => {
-        renderWithContext(<BrandImageSetting {...baseProps}/>);
+        await renderWithContext(<BrandImageSetting {...baseProps}/>);
 
-        await waitFor(() => expect(scope.isDone()).toBe(true));
-
-        expect(screen.getByTestId(deleteButtonTestId)).toBeVisible();
+        expect(await screen.findByTestId(deleteButtonTestId)).toBeVisible();
     });
 
     test('should hide delete button if the setting is disabled', async () => {
         const props = {...baseProps, disabled: true};
 
-        renderWithContext(<BrandImageSetting {...props}/>);
+        await renderWithContext(<BrandImageSetting {...props}/>);
 
         await waitFor(() => expect(screen.queryByTestId(deleteButtonTestId)).toBe(null));
     });
 
     test('should call setSaveNeeded when a brand image is uploaded', async () => {
-        renderWithContext(<BrandImageSetting {...baseProps}/>);
+        await renderWithContext(<BrandImageSetting {...baseProps}/>);
 
         await userEvent.upload(screen.getByTestId('file__upload-input'), new File(['brand_image_file'], 'brand_image_file.png', {type: 'image/png'}));
 
@@ -67,7 +63,7 @@ describe('components/admin_console/brand_image_setting', () => {
     });
 
     test('should call setSaveNeeded when the delete button is pressed', async () => {
-        renderWithContext(<BrandImageSetting {...baseProps}/>);
+        await renderWithContext(<BrandImageSetting {...baseProps}/>);
 
         const deleteButton = await screen.findByTestId(deleteButtonTestId);
 

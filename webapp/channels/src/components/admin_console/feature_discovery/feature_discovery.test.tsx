@@ -9,7 +9,6 @@ import {
     renderWithContext,
     screen,
     userEvent,
-    waitFor,
 } from 'tests/react_testing_utils';
 import {AboutLinks, LicenseSkus} from 'utils/constants';
 
@@ -22,7 +21,7 @@ describe('components/feature_discovery', () => {
             const getCloudSubscription = jest.fn();
             const openModal = jest.fn();
 
-            renderWithContext(
+            await renderWithContext(
                 <FeatureDiscovery
                     featureName='test'
                     minimumSKURequiredForFeature={LicenseSkus.Professional}
@@ -81,38 +80,36 @@ describe('components/feature_discovery', () => {
             const getCloudSubscription = jest.fn();
             const openModal = jest.fn();
 
-            await waitFor(() => {
-                renderWithContext(
-                    <FeatureDiscovery
-                        featureName='test'
-                        minimumSKURequiredForFeature={LicenseSkus.Professional}
-                        title={{
-                            id: 'translation.test.title',
-                            defaultMessage: 'Foo',
-                        }}
-                        copy={{
-                            id: 'translation.test.copy',
-                            defaultMessage: 'Bar',
-                        }}
-                        learnMoreURL='https://test.mattermost.com/secondary/'
-                        featureDiscoveryImage={<GroupsSVG/>}
-                        // eslint-disable-next-line @typescript-eslint/naming-convention
-                        stats={{TOTAL_USERS: 20}}
-                        prevTrialLicense={{IsLicensed: 'false'}}
-                        isCloud={true}
-                        isCloudTrial={false}
-                        hadPrevCloudTrial={false}
-                        isPaidSubscription={false}
-                        isSubscriptionLoaded={true}
-                        isEnterpriseReady={true}
-                        actions={{
-                            getPrevTrialLicense,
-                            getCloudSubscription,
-                            openModal,
-                        }}
-                    />,
-                );
-            });
+            await renderWithContext(
+                <FeatureDiscovery
+                    featureName='test'
+                    minimumSKURequiredForFeature={LicenseSkus.Professional}
+                    title={{
+                        id: 'translation.test.title',
+                        defaultMessage: 'Foo',
+                    }}
+                    copy={{
+                        id: 'translation.test.copy',
+                        defaultMessage: 'Bar',
+                    }}
+                    learnMoreURL='https://test.mattermost.com/secondary/'
+                    featureDiscoveryImage={<GroupsSVG/>}
+                    // eslint-disable-next-line @typescript-eslint/naming-convention
+                    stats={{TOTAL_USERS: 20}}
+                    prevTrialLicense={{IsLicensed: 'false'}}
+                    isCloud={true}
+                    isCloudTrial={false}
+                    hadPrevCloudTrial={false}
+                    isPaidSubscription={false}
+                    isSubscriptionLoaded={true}
+                    isEnterpriseReady={true}
+                    actions={{
+                        getPrevTrialLicense,
+                        getCloudSubscription,
+                        openModal,
+                    }}
+                />,
+            );
 
             // subscription is loaded, so loadingSpinner should not be visible
             expect(screen.queryByTestId('loadingSpinner')).not.toBeInTheDocument();
@@ -138,12 +135,12 @@ describe('components/feature_discovery', () => {
             expect(screen.queryByRole('button', {name: 'Start trial'})).not.toBeInTheDocument();
         });
 
-        test('should match component state when is cloud environment and subscription is not loaded yet in redux store', () => {
+        test('should match component state when is cloud environment and subscription is not loaded yet in redux store', async () => {
             const getPrevTrialLicense = jest.fn();
             const getCloudSubscription = jest.fn();
             const openModal = jest.fn();
 
-            renderWithContext(
+            await renderWithContext(
                 <FeatureDiscovery
                     featureName='test'
                     minimumSKURequiredForFeature={LicenseSkus.Professional}
@@ -192,12 +189,12 @@ describe('components/feature_discovery', () => {
             expect(screen.queryByRole('button', {name: 'Start trial'})).not.toBeInTheDocument();
         });
 
-        test('should show Contact Sales when isEnterpriseReady is false (Team Edition)', () => {
+        test('should show Contact Sales when isEnterpriseReady is false (Team Edition)', async () => {
             const getPrevTrialLicense = jest.fn();
             const getCloudSubscription = jest.fn();
             const openModal = jest.fn();
 
-            renderWithContext(
+            await renderWithContext(
                 <FeatureDiscovery
                     featureName='test'
                     minimumSKURequiredForFeature={LicenseSkus.Professional}
@@ -245,12 +242,12 @@ describe('components/feature_discovery', () => {
             expect(openModal).not.toHaveBeenCalled();
         });
 
-        test('should show Contact Sales when previous trial license exists', () => {
+        test('should show Contact Sales when previous trial license exists', async () => {
             const getPrevTrialLicense = jest.fn();
             const getCloudSubscription = jest.fn();
             const openModal = jest.fn();
 
-            renderWithContext(
+            await renderWithContext(
                 <FeatureDiscovery
                     featureName='test'
                     minimumSKURequiredForFeature={LicenseSkus.Professional}
@@ -298,12 +295,12 @@ describe('components/feature_discovery', () => {
             expect(openModal).not.toHaveBeenCalled();
         });
 
-        test('should show Start Trial when isEnterpriseReady is true and no previous trial license', () => {
+        test('should show Start Trial when isEnterpriseReady is true and no previous trial license', async () => {
             const getPrevTrialLicense = jest.fn();
             const getCloudSubscription = jest.fn();
             const openModal = jest.fn();
 
-            renderWithContext(
+            await renderWithContext(
                 <FeatureDiscovery
                     featureName='test'
                     minimumSKURequiredForFeature={LicenseSkus.Professional}

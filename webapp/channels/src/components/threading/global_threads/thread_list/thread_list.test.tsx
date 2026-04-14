@@ -8,7 +8,7 @@ import {getThreadsForCurrentTeam} from 'mattermost-redux/actions/threads';
 
 import {openModal} from 'actions/views/modals';
 
-import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
+import {act, renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 import {WindowSizes} from 'utils/constants';
 import {TestHelper} from 'utils/test_helper';
 
@@ -96,15 +96,15 @@ describe('components/threading/global_threads/thread_list', () => {
         mockDispatch.mockClear();
     });
 
-    test('should match snapshot', () => {
-        const {baseElement} = renderWithContext(
+    test('should match snapshot', async () => {
+        const {baseElement} = await renderWithContext(
             <ThreadList {...props}/>,
         );
         expect(baseElement).toMatchSnapshot();
     });
 
     test('should support filter:all', async () => {
-        renderWithContext(
+        await renderWithContext(
             <ThreadList {...props}/>,
         );
 
@@ -113,7 +113,7 @@ describe('components/threading/global_threads/thread_list', () => {
     });
 
     test('should support filter:unread', async () => {
-        renderWithContext(
+        await renderWithContext(
             <ThreadList {...props}/>,
         );
 
@@ -122,7 +122,7 @@ describe('components/threading/global_threads/thread_list', () => {
     });
 
     test('should support openModal', async () => {
-        renderWithContext(
+        await renderWithContext(
             <ThreadList {...props}/>,
         );
 
@@ -131,12 +131,15 @@ describe('components/threading/global_threads/thread_list', () => {
     });
 
     test('should support getThreads', async () => {
-        renderWithContext(
+        await renderWithContext(
             <ThreadList {...props}/>,
         );
 
         const handleLoadMoreItems = capturedVTLProps.loadMoreItems;
-        const loadMoreItems = await handleLoadMoreItems(2, 3);
+        let loadMoreItems;
+        await act(async () => {
+            loadMoreItems = await handleLoadMoreItems(2, 3);
+        });
 
         expect(loadMoreItems).toEqual({data: true});
         expect(getThreadsForCurrentTeam).toHaveBeenCalledWith({unread: false, before: '2'});

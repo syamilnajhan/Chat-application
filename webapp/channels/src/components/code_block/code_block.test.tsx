@@ -24,16 +24,18 @@ describe('codeBlock', () => {
     console.log('This is a meaningful function');
 };`;
 
-        const {container} = renderWithContext(
+        const {container} = await renderWithContext(
             <CodeBlock
                 code={input}
                 language={language}
             />,
+            {flushEffects: false},
         );
 
         expect(screen.getByText('TypeScript')).toBeInTheDocument();
         expect(container.querySelector('.post-code__line-numbers')).toBeInTheDocument();
 
+        // Before highlight.js finishes loading
         expect(container.querySelector('.hljs-keyword')).not.toBeInTheDocument();
 
         // Wait for highlight.js to finish loading
@@ -50,7 +52,7 @@ describe('codeBlock', () => {
         const input = `this is my unknown language
 it shouldn't highlight, it's just garbage`;
 
-        const {container} = renderWithContext(
+        const {container} = await renderWithContext(
             <CodeBlock
                 code={input}
                 language={language}
@@ -73,7 +75,7 @@ it shouldn't highlight, it's just garbage`;
         const searchedInput = '<span class="search-highlight">foo</span> <span class="search-highlight">foo</span> ' +
             '<span class="search-highlight">foo</span> <span class="search-highlight">foo</span>';
 
-        const {container} = renderWithContext(
+        const {container} = await renderWithContext(
             <CodeBlock
                 code={input}
                 language={language}

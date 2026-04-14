@@ -39,8 +39,14 @@ describe('component/PDFPreview', () => {
         });
     });
 
-    test('should match snapshot, loading', () => {
-        const {container} = render(
+    test('should match snapshot, loading', async () => {
+        // Use a never-resolving promise so the component stays in loading state
+        // and no state updates leak outside act()
+        mockGetDocument.mockReturnValue({
+            promise: new Promise(() => {}),
+        });
+
+        const {container} = await renderWithContext(
             <PDFPreview {...requiredProps}/>,
         );
         expect(container).toMatchSnapshot();
@@ -53,7 +59,7 @@ describe('component/PDFPreview', () => {
         });
 
         // Use renderWithContext because FileInfoPreview requires Redux store
-        const {container} = renderWithContext(
+        const {container} = await renderWithContext(
             <PDFPreview {...requiredProps}/>,
         );
 

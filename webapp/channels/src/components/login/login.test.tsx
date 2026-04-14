@@ -12,7 +12,7 @@ import LocalStorageStore from 'stores/local_storage_store';
 import Login from 'components/login/login';
 
 import mergeObjects from 'packages/mattermost-redux/test/merge_objects';
-import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
+import {act, renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 import Constants, {WindowSizes} from 'utils/constants';
 import DesktopApp from 'utils/desktop_api';
 import {showNotification} from 'utils/notifications';
@@ -112,8 +112,8 @@ describe('components/login/Login', () => {
         LocalStorageStore.setWasLoggedIn(false);
     });
 
-    it('should match snapshot', () => {
-        renderWithContext(
+    it('should match snapshot', async () => {
+        await renderWithContext(
             <Login/>,
             baseState,
         );
@@ -122,7 +122,7 @@ describe('components/login/Login', () => {
         expect(screen.queryByText('Log in to your account')).not.toBeInTheDocument();
     });
 
-    it('should match snapshot with base login', () => {
+    it('should match snapshot with base login', async () => {
         const state = mergeObjects(baseState, {
             entities: {
                 general: {
@@ -133,7 +133,7 @@ describe('components/login/Login', () => {
             },
         });
 
-        renderWithContext(
+        await renderWithContext(
             <Login/>,
             state,
         );
@@ -156,7 +156,7 @@ describe('components/login/Login', () => {
             },
         });
 
-        renderWithContext(
+        await renderWithContext(
             <Login/>,
             state,
         );
@@ -169,7 +169,7 @@ describe('components/login/Login', () => {
         expect(screen.queryByText('Your session has expired. Please log in again.')).not.toBeInTheDocument();
     });
 
-    it('should call the correct function to show the session expired notification on Desktop App', () => {
+    it('should call the correct function to show the session expired notification on Desktop App', async () => {
         (isDesktopApp as jest.Mock).mockReturnValue(true);
         LocalStorageStore.setWasLoggedIn(true);
         const state = mergeObjects(baseState, {
@@ -182,7 +182,7 @@ describe('components/login/Login', () => {
             },
         });
 
-        renderWithContext(
+        await renderWithContext(
             <Login/>,
             state,
         );
@@ -192,7 +192,7 @@ describe('components/login/Login', () => {
         expect(DesktopApp.setSessionExpired).toHaveBeenCalledWith(true);
     });
 
-    it('should handle initializing when logout status success', () => {
+    it('should handle initializing when logout status success', async () => {
         const state = mergeObjects(baseState, {
             requests: {
                 users: {
@@ -203,7 +203,7 @@ describe('components/login/Login', () => {
             },
         });
 
-        renderWithContext(
+        await renderWithContext(
             <Login/>,
             state,
         );
@@ -211,14 +211,14 @@ describe('components/login/Login', () => {
         expect(screen.getByText('Loading')).toBeVisible();
     });
 
-    it('should handle initializing when storage not initalized', () => {
+    it('should handle initializing when storage not initalized', async () => {
         const state = mergeObjects(baseState, {
             storage: {
                 initialized: false,
             },
         });
 
-        renderWithContext(
+        await renderWithContext(
             <Login/>,
             state,
         );
@@ -245,7 +245,7 @@ describe('components/login/Login', () => {
             },
         });
 
-        renderWithContext(
+        await renderWithContext(
             <Login/>,
             state,
             {
@@ -275,7 +275,7 @@ describe('components/login/Login', () => {
             },
         });
 
-        renderWithContext(
+        await renderWithContext(
             <Login/>,
             state,
         );
@@ -293,7 +293,7 @@ describe('components/login/Login', () => {
         expect(screen.queryByText('Your session has expired. Please log in again.')).not.toBeInTheDocument();
     });
 
-    it('should handle gitlab text and color props', () => {
+    it('should handle gitlab text and color props', async () => {
         const state = mergeObjects(baseState, {
             entities: {
                 general: {
@@ -307,7 +307,7 @@ describe('components/login/Login', () => {
             },
         });
 
-        renderWithContext(
+        await renderWithContext(
             <Login/>,
             state,
         );
@@ -329,7 +329,7 @@ describe('components/login/Login', () => {
             },
         });
 
-        renderWithContext(
+        await renderWithContext(
             <Login/>,
             state,
             {
@@ -347,7 +347,7 @@ describe('components/login/Login', () => {
         expect(usernameInput).toHaveFocus();
     });
 
-    it('should handle openid text and color props', () => {
+    it('should handle openid text and color props', async () => {
         const state = mergeObjects(baseState, {
             entities: {
                 general: {
@@ -361,7 +361,7 @@ describe('components/login/Login', () => {
             },
         });
 
-        renderWithContext(
+        await renderWithContext(
             <Login/>,
             state,
         );
@@ -397,7 +397,7 @@ describe('components/login/Login', () => {
             },
         });
 
-        renderWithContext(
+        await renderWithContext(
             <Login/>,
             state,
             {
@@ -408,7 +408,7 @@ describe('components/login/Login', () => {
         expect(history.push).toHaveBeenCalledWith(redirectPath);
     });
 
-    it('should not show dont have an account when open server is disabled', () => {
+    it('should not show dont have an account when open server is disabled', async () => {
         const state = mergeObjects(baseState, {
             entities: {
                 general: {
@@ -419,7 +419,7 @@ describe('components/login/Login', () => {
             },
         });
 
-        renderWithContext(
+        await renderWithContext(
             <Login/>,
             state,
         );
@@ -440,7 +440,7 @@ describe('components/login/Login', () => {
                 },
             });
 
-            renderWithContext(
+            await renderWithContext(
                 <Login/>,
                 state,
             );
@@ -461,7 +461,7 @@ describe('components/login/Login', () => {
                 },
             });
 
-            renderWithContext(
+            await renderWithContext(
                 <Login/>,
                 state,
             );
@@ -491,7 +491,7 @@ describe('components/login/Login', () => {
             }));
             jest.spyOn(loginActions, 'getUserLoginType').mockImplementation(mockGetUserLoginType);
 
-            renderWithContext(
+            await renderWithContext(
                 <Login/>,
                 state,
             );
@@ -528,7 +528,7 @@ describe('components/login/Login', () => {
             }));
             jest.spyOn(loginActions, 'getUserLoginType').mockImplementation(mockGetUserLoginType);
 
-            renderWithContext(
+            await renderWithContext(
                 <Login/>,
                 state,
             );
@@ -566,7 +566,7 @@ describe('components/login/Login', () => {
             }));
             jest.spyOn(loginActions, 'getUserLoginType').mockImplementation(mockGetUserLoginType);
 
-            renderWithContext(
+            await renderWithContext(
                 <Login/>,
                 state,
             );
@@ -601,7 +601,7 @@ describe('components/login/Login', () => {
             }));
             jest.spyOn(loginActions, 'getUserLoginType').mockImplementation(mockGetUserLoginType);
 
-            renderWithContext(
+            await renderWithContext(
                 <Login/>,
                 state,
             );
@@ -609,14 +609,25 @@ describe('components/login/Login', () => {
             const emailInput = screen.getByLabelText('Email');
             await userEvent.type(emailInput, 'user@example.com');
 
+            // Click login — this dispatches getUserLoginType which asynchronously
+            // sets requiresPassword state, causing the PasswordInput (ForwardRef) to render
             await userEvent.click(screen.getByRole('button', {name: 'Log in'}));
 
-            // Password field should appear and be focused
+            // Wait for the password field to appear (state update from getUserLoginType result)
             const passwordField = await screen.findByLabelText('Password');
             expect(passwordField).toBeVisible();
 
-            // Wait for focus to be set (setTimeout in the code)
-            await new Promise((resolve) => setTimeout(resolve, 150));
+            // Wait for the component's internal setTimeout(100ms) that focuses the password field,
+            // wrapping in act() to capture the focus-triggered state updates
+            await act(async () => {
+                await new Promise((resolve) => setTimeout(resolve, 150));
+            });
+
+            // Flush any remaining microtasks from the focus event
+            await act(async () => {
+                await Promise.resolve();
+            });
+
             expect(passwordField).toHaveFocus();
         });
 
@@ -645,7 +656,7 @@ describe('components/login/Login', () => {
             }));
             jest.spyOn(loginActions, 'login').mockImplementation(mockLogin);
 
-            renderWithContext(
+            await renderWithContext(
                 <Login/>,
                 state,
             );
@@ -679,7 +690,7 @@ describe('components/login/Login', () => {
                 },
             });
 
-            renderWithContext(
+            await renderWithContext(
                 <Login/>,
                 state,
             );
@@ -709,7 +720,7 @@ describe('components/login/Login', () => {
             }));
             jest.spyOn(loginActions, 'getUserLoginType').mockImplementation(mockGetUserLoginType);
 
-            renderWithContext(
+            await renderWithContext(
                 <Login/>,
                 state,
             );
@@ -745,7 +756,7 @@ describe('components/login/Login', () => {
             }));
             jest.spyOn(loginActions, 'getUserLoginType').mockImplementation(mockGetUserLoginType);
 
-            renderWithContext(
+            await renderWithContext(
                 <Login/>,
                 state,
             );
