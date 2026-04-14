@@ -1,13 +1,18 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {test} from '@mattermost/playwright-lib';
+import {test, LicenseSkus} from '@mattermost/playwright-lib';
 import {getRandomId} from 'utils/utils';
+
+const EMOJI_SIZE = 16;
 
 test('Should show channel banner when configured', async ({pw}) => {
     const {adminUser, adminClient} = await pw.initSetup();
     const license = await adminClient.getClientLicenseOld();
-    test.skip(license.SkuShortName !== 'advanced', 'Skipping test - server does not have Enterprise Advanced license');
+    test.skip(
+        license.SkuShortName !== LicenseSkus.EnterpriseAdvanced,
+        'Skipping test - server does not have Enterprise Advanced license',
+    );
 
     const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto();
@@ -49,10 +54,69 @@ test('Should show channel banner when configured', async ({pw}) => {
     await channelsPage.centerView.assertChannelBanner('Example channel banner text', '#77DD88');
 });
 
+test('Should render image emoticons without clipping', async ({pw}) => {
+    const {adminUser, adminClient} = await pw.initSetup();
+    const license = await adminClient.getClientLicenseOld();
+    test.skip(
+        license.SkuShortName !== LicenseSkus.EnterpriseAdvanced,
+        'Skipping test - server does not have Enterprise Advanced license',
+    );
+
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
+    await channelsPage.goto();
+    await channelsPage.toBeVisible();
+
+    await channelsPage.newChannel(await getRandomId(), 'O');
+
+    const channelSettingsModal = await channelsPage.openChannelSettings();
+    const configurationTab = await channelSettingsModal.openConfigurationTab();
+
+    await configurationTab.enableChannelBanner();
+    await configurationTab.setChannelBannerTextColor('77DD88');
+    // :dog: is in Mattermost's emoji map → renders as .emoticon (background-image).
+    // Unicode emojis that are also in the map (e.g. 🐶) follow the same path.
+    await configurationTab.setChannelBannerText('Hello :dog:');
+    await configurationTab.save();
+    await channelSettingsModal.close();
+
+    await channelsPage.centerView.assertChannelBannerImageEmojiSize(EMOJI_SIZE);
+});
+
+test('Should render unsupported unicode emoji without clipping', async ({pw}) => {
+    const {adminUser, adminClient} = await pw.initSetup();
+    const license = await adminClient.getClientLicenseOld();
+    test.skip(
+        license.SkuShortName !== LicenseSkus.EnterpriseAdvanced,
+        'Skipping test - server does not have Enterprise Advanced license',
+    );
+
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
+    await channelsPage.goto();
+    await channelsPage.toBeVisible();
+
+    await channelsPage.newChannel(await getRandomId(), 'O');
+
+    const channelSettingsModal = await channelsPage.openChannelSettings();
+    const configurationTab = await channelSettingsModal.openConfigurationTab();
+
+    await configurationTab.enableChannelBanner();
+    await configurationTab.setChannelBannerTextColor('77DD88');
+    // 🫠 (U+1FAE0, Unicode 14.0) is above Mattermost's emoji map ceiling (1FAD6)
+    // so it falls through to the .emoticon--unicode span path.
+    await configurationTab.setChannelBannerText('Hello 🫠');
+    await configurationTab.save();
+    await channelSettingsModal.close();
+
+    await channelsPage.centerView.assertChannelBannerUnicodeEmojiSize(EMOJI_SIZE);
+});
+
 test('Should render markdown', async ({pw}) => {
     const {adminUser, adminClient} = await pw.initSetup();
     const license = await adminClient.getClientLicenseOld();
-    test.skip(license.SkuShortName !== 'advanced', 'Skipping test - server does not have Enterprise Advanced license');
+    test.skip(
+        license.SkuShortName !== LicenseSkus.EnterpriseAdvanced,
+        'Skipping test - server does not have Enterprise Advanced license',
+    );
 
     const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto();
