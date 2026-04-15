@@ -348,7 +348,7 @@ export async function createBasicPolicy(
         autoSync?: boolean;
         channels?: string[];
     },
-): Promise<void> {
+): Promise<string | null> {
     // Click Add policy button
     const addPolicyButton = page.getByRole('button', {name: 'Add policy'});
     await addPolicyButton.click();
@@ -481,8 +481,24 @@ export async function createBasicPolicy(
 
     // Save policy and confirm
     const saveButton = page.getByRole('button', {name: 'Save'});
+
+    // Intercept the PUT response to capture the policy ID
+    const policyResponsePromise = page.waitForResponse(
+        (resp) => resp.url().includes('/access_control_policies') && resp.request().method() === 'PUT' && resp.ok(),
+        {timeout: 15000},
+    );
+
     await saveButton.click();
     await page.waitForTimeout(1000);
+
+    let policyId: string | null = null;
+    try {
+        const response = await policyResponsePromise;
+        const policy: {id?: string} = await response.json();
+        policyId = policy.id ?? null;
+    } catch {
+        // fallback — caller gets null, will use global job list
+    }
 
     // Click "Apply policy" button in confirmation modal (only appears if channels are assigned)
     const applyPolicyButton = page.getByRole('button', {name: /apply policy/i});
@@ -495,6 +511,8 @@ export async function createBasicPolicy(
         // No channels assigned, just wait for save to complete
         await page.waitForLoadState('networkidle');
     }
+
+    return policyId;
 }
 
 /**
@@ -667,7 +685,7 @@ export async function createAdvancedPolicy(
         autoSync?: boolean;
         channels?: string[];
     },
-): Promise<void> {
+): Promise<string | null> {
     // Click Add policy button
     const addPolicyButton = page.getByRole('button', {name: 'Add policy'});
     await addPolicyButton.click();
@@ -717,9 +735,12 @@ export async function createAdvancedPolicy(
         await addChannelsButton.click();
         await page.waitForTimeout(1000);
 
-        // Wait for the modal to appear
-        const channelModal = page.locator('[role="dialog"]').filter({hasText: /channel/i});
-        await channelModal.waitFor({state: 'visible', timeout: 5000});
+        // Wait for the modal to appear.
+        // ChannelSelectorModal sets role='none' on its outer element, so we locate
+        // by its dialog CSS class (dialogClassName='...channel-selector-modal') instead
+        // of [role="dialog"] which would not match.
+        const channelModal = page.locator('.channel-selector-modal');
+        await channelModal.waitFor({state: 'visible', timeout: 10000});
 
         for (const channelName of options.channels) {
             // Find search input within the modal
@@ -786,8 +807,23 @@ export async function createAdvancedPolicy(
         throw new Error(`Save button is disabled`);
     }
 
+    // Intercept the PUT response to capture the policy ID
+    const policyResponsePromise = page.waitForResponse(
+        (resp) => resp.url().includes('/access_control_policies') && resp.request().method() === 'PUT' && resp.ok(),
+        {timeout: 15000},
+    );
+
     await saveButton.click();
     await page.waitForTimeout(2000);
+
+    let policyId: string | null = null;
+    try {
+        const response = await policyResponsePromise;
+        const policy: {id?: string} = await response.json();
+        policyId = policy.id ?? null;
+    } catch {
+        // fallback — caller gets null, will use global job list
+    }
 
     // Check for error message
     const errorMessage = page.locator('text=/Unable to save|errors in the form/i').first();
@@ -809,6 +845,8 @@ export async function createAdvancedPolicy(
         // console.error(`❌ Apply Policy button not found`);
         throw new Error(`Apply Policy button not visible after Save`);
     }
+
+    return policyId;
 }
 
 /**
@@ -820,35 +858,180 @@ export async function activatePolicy(client: Client4, policyId: string): Promise
 }
 
 /**
- * Wait for sync job to complete and get the latest job row
+ * Return the ID of the most recent access_control_sync job, or null if none exist.
+ *
+ * Call this before triggering a sync action and pass the result as skipJobId to
+ * waitForLatestSyncJob so it skips the previously-completed job and waits only for
+ * the new one.
  */
-export async function waitForLatestSyncJob(page: Page, maxRetries: number = 5): Promise<any> {
-    for (let attempt = 1; attempt <= maxRetries; attempt++) {
-        // Wait a bit for the job to process
-        await page.waitForTimeout(2000);
+export async function captureLatestJobId(page: Page, policyId?: string | null): Promise<string | null> {
+    const origin = new URL(page.url()).origin;
+    const policyParam = policyId ? `&policy_id=${encodeURIComponent(policyId)}` : '';
+    const jobsUrl = `${origin}/api/v4/jobs/type/access_control_sync?page=0&per_page=1${policyParam}`;
+    try {
+        const response = await page.request.get(jobsUrl);
+        if (response.ok()) {
+            const jobs: Array<{id: string}> = await response.json();
+            return jobs.length > 0 ? jobs[0].id : null;
+        }
+    } catch {
+        // ignore
+    }
+    return null;
+}
 
-        // Reload the page to get fresh data
-        await page.reload();
-        await page.waitForLoadState('networkidle');
-        await page.waitForTimeout(1000);
+/**
+ * Wait for the latest access_control_sync job to complete.
+ *
+ * When `jobId` is provided (returned by runSyncJob) Phase 1 is skipped entirely
+ * and the function polls GET /api/v4/jobs/{jobId} directly — the fastest path.
+ *
+ * Without `jobId` a two-phase approach is used:
+ *   Phase 1 — Poll the jobs list until a NEW job appears (one whose ID differs
+ *              from skipJobId and is not an ancient stale result).
+ *   Phase 2 — Once the specific job ID is known, poll GET /api/v4/jobs/{id}
+ *              directly until it reaches a terminal status.
+ *
+ * @param page - Playwright page used for auth context and the final reload.
+ * @param maxRetries - Maps to a wall-clock timeout of max(maxRetries × 12s, 60s).
+ * @param skipJobId - ID of a previously-completed job to ignore (Phase 1 only).
+ *   Obtain via captureLatestJobId before triggering the sync action.
+ * @param jobId - Exact ID of the job to wait for, obtained from runSyncJob.
+ *   When present, skipJobId and Phase 1 are bypassed entirely.
+ * @returns the ID of the completed job.
+ */
+export async function waitForLatestSyncJob(
+    page: Page,
+    maxRetries: number = 5,
+    skipJobId?: string | null,
+    jobId?: string | null,
+    policyId?: string | null,
+): Promise<string | null> {
+    const pollIntervalMs = 200;
+    const timeoutMs = Math.max(maxRetries * 12000, 30000);
+    const startTime = Date.now();
+    const deadline = startTime + timeoutMs;
 
-        // Get the first (latest) job row
-        const latestJobRow = page.locator('tr.clickable').first();
+    const origin = new URL(page.url()).origin;
 
-        if (await latestJobRow.isVisible({timeout: 3000})) {
-            // Check the status
-            const statusCell = latestJobRow.locator('td').first();
-            const status = await statusCell.textContent();
-
-            if (status?.trim() === 'Success') {
-                return latestJobRow;
-            } else if (status?.trim() === 'Error' || status?.trim() === 'Failed') {
-                throw new Error(`Sync job failed with status: ${status?.trim()}`);
+    // ── Fast path: skip Phase 1 when the caller already has the job ID ─────
+    if (jobId) {
+        const jobUrl = `${origin}/api/v4/jobs/${jobId}`;
+        while (Date.now() < deadline) {
+            let job: {id: string; status: string} | null = null;
+            try {
+                const response = await page.request.get(jobUrl);
+                if (response.ok()) {
+                    job = await response.json();
+                }
+            } catch {
+                // Network hiccup — keep polling
             }
+            if (job) {
+                if (job.status === 'success') {
+                    await page.reload();
+                    await page.waitForLoadState('networkidle');
+                    return job.id;
+                }
+                if (job.status === 'error' || job.status === 'canceled') {
+                    throw new Error(`Sync job failed with status: ${job.status}`);
+                }
+            }
+            await page.waitForTimeout(pollIntervalMs);
+        }
+        throw new Error(`Sync job did not complete within ${timeoutMs / 1000}s`);
+    }
+
+    // Without a skipJobId, reject jobs older than 30 seconds to avoid picking
+    // up ancient stale results from a previous test or run.
+    const staleThresholdMs = 30000;
+
+    const policyParam = policyId ? `&policy_id=${encodeURIComponent(policyId)}` : '';
+    const listUrl = `${origin}/api/v4/jobs/type/access_control_sync?page=0&per_page=1${policyParam}`;
+
+    // ── Phase 1: identify the specific job we are waiting for ──────────────
+    let expectedJobId: string | null = null;
+    let initialStatus: string | null = null;
+
+    while (!expectedJobId && Date.now() < deadline) {
+        let jobs: Array<{id: string; status: string; create_at: number}> = [];
+        try {
+            const response = await page.request.get(listUrl);
+            if (response.ok()) {
+                jobs = await response.json();
+            }
+        } catch {
+            // Network hiccup — keep polling
+        }
+
+        if (jobs.length > 0) {
+            const latest = jobs[0];
+
+            // Skip the known prior job — the new one hasn't appeared yet.
+            if (skipJobId && latest.id === skipJobId) {
+                await page.waitForTimeout(pollIntervalMs);
+                continue;
+            }
+
+            // Without a skipJobId, reject ancient stale jobs.
+            if (!skipJobId && latest.create_at < startTime - staleThresholdMs) {
+                await page.waitForTimeout(pollIntervalMs);
+                continue;
+            }
+
+            // Found the job we care about.
+            expectedJobId = latest.id;
+            initialStatus = latest.status;
+        } else {
+            await page.waitForTimeout(pollIntervalMs);
         }
     }
 
-    throw new Error(`Sync job did not complete after ${maxRetries} retries`);
+    if (!expectedJobId) {
+        throw new Error(`Sync job did not appear within ${timeoutMs / 1000}s`);
+    }
+
+    // Fast path: job was already done when discovered in Phase 1.
+    if (initialStatus === 'success') {
+        await page.reload();
+        await page.waitForLoadState('networkidle');
+        return expectedJobId;
+    }
+    if (initialStatus === 'error' || initialStatus === 'canceled') {
+        throw new Error(`Sync job failed with status: ${initialStatus}`);
+    }
+
+    // ── Phase 2: poll the specific job by ID until it reaches a terminal status
+    const jobUrl = `${origin}/api/v4/jobs/${expectedJobId}`;
+
+    while (Date.now() < deadline) {
+        let job: {id: string; status: string} | null = null;
+        try {
+            const response = await page.request.get(jobUrl);
+            if (response.ok()) {
+                job = await response.json();
+            }
+        } catch {
+            // Network hiccup — keep polling
+        }
+
+        if (job) {
+            if (job.status === 'success') {
+                // One reload to sync the DOM for any subsequent page interactions.
+                await page.reload();
+                await page.waitForLoadState('networkidle');
+                return job.id;
+            }
+            if (job.status === 'error' || job.status === 'canceled') {
+                throw new Error(`Sync job failed with status: ${job.status}`);
+            }
+            // 'pending' or 'in_progress' → keep polling
+        }
+
+        await page.waitForTimeout(pollIntervalMs);
+    }
+
+    throw new Error(`Sync job did not complete within ${timeoutMs / 1000}s`);
 }
 
 /**
